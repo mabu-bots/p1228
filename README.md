@@ -1,10 +1,12 @@
 # p1228
 
-Four Discord bots — **星燈 (Seitō)**, its backstage counterpart,
-**言ノ葉 (Kotonoha)**, and **紡言 (Tsumugi)** — that run the Yonagi
-Discord server: server administration and community features (split
-between the front-facing 星燈 and a backstage automation bot), plus
-two independent read-aloud (text-to-speech) bots.
+Five Discord bots — **星燈 (Seitō)**, its backstage counterpart
+**影縫 (Kagenui)**, the official-site notification bot **月結
+(Tsuyu)**, **言ノ葉 (Kotonoha)**, and **紡言 (Tsumugi)** — that run
+the Yonagi Discord server: server administration and community
+features (split between the front-facing 星燈 and a backstage
+automation bot), site notifications, plus two independent
+read-aloud (text-to-speech) bots.
 
 [日本語版 README](README.ja.md)
 
@@ -23,7 +25,9 @@ two independent read-aloud (text-to-speech) bots.
 
 | Bot | Role |
 |---|---|
-| 星燈 (general) | Server features and administration: welcome/goodbye messages, auto-roles, blacklist, log routing, sticky messages, role panels, a points economy (daily fortune, lottery, role shop), temporary voice channels, tickets, the Tsukigakure support rooms, and an `/ai` command backed by a local LLM |
+| 星燈 (general) | Front-facing bot: server feature and administration commands, role panels, a points economy (daily fortune, lottery, role shop), tickets, the Tsukigakure support rooms, and an `/ai` command backed by a local LLM |
+| 影縫 (backstage) | Backstage automation (no commands): welcome/goodbye messages, auto-roles, message rewards, sticky reposting, temporary voice channels, audit logs |
+| 月結 (tsuyu) | Official-site integration (notifications only, no commands): posts new site join applications and contact submissions to the staff channel |
 | 言ノ葉 (read_aloud_a) | Read-aloud bot with its own voice session: joins a voice channel and reads text-channel messages aloud via a VOICEVOX-compatible engine |
 | 紡言 (read_aloud_b) | A second, independent read-aloud bot (same code, separate process and voice session) |
 

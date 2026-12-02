@@ -1,6 +1,6 @@
 # deploy — 運用資産（systemd ユニット・タイマーとスクリプト）
 
-本番（台1 yanagi）の配置物は、Bot 本体の systemd ユニット4件と、
+本番（台1 yanagi）の配置物は、Bot 本体の systemd ユニット5件と、
 Bot 本体とは独立した systemd タイマー3種で構成する（仕様は DESIGN
 §3.4）。本書には Phase 5（本番切り替え）の手順も含める。
 
@@ -9,7 +9,8 @@ Bot 本体とは独立した systemd タイマー3種で構成する（仕様は
 | ユニット | 対象 | 起動コマンド | env ファイル |
 |---|---|---|---|
 | `p1228-general.service` | 星燈 | `node /opt/p1228/dist/src/index.js general` | `/etc/p1228/general.env` |
-| `p1228-backstage.service` | 裏方 | `node /opt/p1228/dist/src/index.js backstage` | `/etc/p1228/backstage.env` |
+| `p1228-backstage.service` | 影縫 | `node /opt/p1228/dist/src/index.js backstage` | `/etc/p1228/backstage.env` |
+| `p1228-tsuyu.service` | 月結 | `node /opt/p1228/dist/src/index.js tsuyu` | `/etc/p1228/tsuyu.env` |
 | `p1228-read-aloud-a.service` | 言ノ葉 | `node /opt/p1228/dist/src/index.js read_aloud_a` | `/etc/p1228/read-aloud-a.env` |
 | `p1228-read-aloud-b.service` | 紡言 | `node /opt/p1228/dist/src/index.js read_aloud_b` | `/etc/p1228/read-aloud-b.env` |
 
@@ -43,12 +44,39 @@ Bot 本体とは独立した systemd タイマー3種で構成する（仕様は
 5. ビルド・配置してから
    `systemctl enable --now p1228-backstage.service`
 
+### 月結（tsuyu）の有効化手順
+
+月結は公式サイト（Yanagi）連携の通知専用 Bot。前提が2系統ある。
+
+Discord 側:
+1. Developer Portal で新規アプリケーションを作成し、Bot を有効化
+   する。特権 intent は不要（何も ON にしなくてよい）
+2. Bot トークンを `/etc/p1228/tsuyu.env` に `P1228_TSUYU_TOKEN`
+   として保存する（mode 600）。あわせて
+   `P1228_DB_PATH=/var/lib/p1228/database/p1228.db` を入れる
+3. OS ユーザーを作る: `useradd --system --no-create-home
+   --shell /usr/sbin/nologin p1228-tsuyu` のうえで
+   `usermod -aG p1228 p1228-tsuyu`
+4. Bot を夜凪鯖へ招待する（権限: 通知先チャンネルでのメッセージ
+   送信と埋め込みリンクのみで足りる）
+
+サイト連携側（tsuyu.env へ追記）:
+5. `YANAGI_API_BASE_URL`（公式サイトのベース URL）、
+   `YANAGI_INTEGRATION_SECRET`（サイト側と共有するシークレット）、
+   `P1228_TSUYU_NOTIFY_CHANNEL_ID`（通知先チャンネル ID）を設定する。
+   間隔を変える場合のみ `P1228_TSUYU_POLL_SECONDS`（既定60）
+6. サイト側に連携エンドポイント
+   `GET /api/integration/notifications` が実装済みであること
+   （契約は src/tsuyu/site-notify.ts の冒頭コメント参照。
+   Yanagi 側の実装は別作業）
+7. ビルド・配置してから `systemctl enable --now p1228-tsuyu.service`
+
 ## タイマー3種
 
 | タイマー | 周期 | 実体スクリプト | 内容 |
 |---|---|---|---|
 | `p1228-db-backup.timer` | 毎日 03:50 UTC | `p1228-backup-sqlite.sh` | SQLite のオンラインバックアップ（`.backup` 使用。WAL 稼働中の DB を `cp` しない）。完全性確認つき。保持は日次7世代＋週次コピー84日。バックアップ側では event_inbox / event_dead_letters の payload を除去する（`P1228_EVENT_PAYLOAD_BACKUP_POLICY=redact` 必須） |
-| `p1228-log-archive.timer` | 毎日 03:20 UTC | `p1228-archive-logs.sh` | journald ログの日次アーカイブ（gzip、完全性検証つき）。保持90日で削除。対象は Bot 3ユニット＋タイマー3ユニット＋system（新構成では Gateway ユニットが無い） |
+| `p1228-log-archive.timer` | 毎日 03:20 UTC | `p1228-archive-logs.sh` | journald ログの日次アーカイブ（gzip、完全性検証つき）。保持90日で削除。対象は Bot 5ユニット＋タイマー3ユニット＋system（新構成では Gateway ユニットが無い） |
 | `p1228-storage-monitor.timer` | 起動3分後＋10分間隔 | `p1228-monitor-storage.sh` | ディスク / inode 使用率の監視。閾値超過時は Webhook 通知のみで、自動削除はしない |
 
 ## 配置先（サーバー側）

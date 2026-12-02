@@ -2,7 +2,7 @@
 // 📌 設定の読み込み（環境変数）
 // ==========================================
 // 📌 環境変数からの設定読み込み。
-// 3 Bot 分のトークンと共有設定を型付きで読む。
+// 5 Bot 分のトークンと共有設定を型付きで読む。
 // 実トークンは .env（リポジトリ外）で管理し、ここでは読むだけにする。
 // トークン未設定は例外にせず null として返し、起動側で
 // 「未設定のまま正常終了」できるようにする（土台フェーズの方針）。
@@ -11,12 +11,13 @@
 // 🤖 Bot の定義
 // ------------------------------------------
 
-// 📌 Bot の識別子。1コードベースから4 Bot を起動するための区分。
+// 📌 Bot の識別子。1コードベースから5 Bot を起動するための区分。
 // backstage はメインボットの裏方（イベント自動処理専用。コマンドなし）。
-export type BotId = "general" | "backstage" | "read_aloud_a" | "read_aloud_b";
+// tsuyu は公式サイト連携の通知専用 Bot（コマンドなし）。
+export type BotId = "general" | "backstage" | "tsuyu" | "read_aloud_a" | "read_aloud_b";
 
 // 📌 全 Bot の一覧（起動順）。
-export const BOT_IDS: readonly BotId[] = ["general", "backstage", "read_aloud_a", "read_aloud_b"] as const;
+export const BOT_IDS: readonly BotId[] = ["general", "backstage", "tsuyu", "read_aloud_a", "read_aloud_b"] as const;
 
 export interface BotConfig {
   // 📌 Bot の識別子
@@ -49,6 +50,14 @@ export interface Config {
   llamaBaseUrl: string;
   // 📡 ストレージ監視などのアラート用 Webhook URL（任意）
   alertWebhookUrl: string | null;
+  // 🌐 公式サイト（Yanagi）連携 API のベース URL（月結用。未設定なら連携無効）
+  siteApiBaseUrl: string | null;
+  // 🔑 公式サイト連携 API の共有シークレット（月結用）
+  siteApiSecret: string | null;
+  // 📮 サイト通知の送信先チャンネル ID（月結用）
+  siteNotifyChannelId: string | null;
+  // 🕐 サイト通知のポーリング間隔（秒、月結用）
+  sitePollSeconds: number;
 }
 
 // ------------------------------------------
@@ -98,6 +107,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         token: optional(env, "P1228_BACKSTAGE_TOKEN"),
         tokenEnvName: "P1228_BACKSTAGE_TOKEN",
       },
+      tsuyu: {
+        id: "tsuyu",
+        displayName: "月結",
+        watching: "サイトの便りをお届け中",
+        token: optional(env, "P1228_TSUYU_TOKEN"),
+        tokenEnvName: "P1228_TSUYU_TOKEN",
+      },
       read_aloud_a: {
         id: "read_aloud_a",
         displayName: "言ノ葉",
@@ -122,6 +138,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     audioCacheTtlHours: positiveInt(env, "P1228_AUDIO_CACHE_TTL_HOURS", 24),
     llamaBaseUrl: stripTrailingSlash(withDefault(env, "LLAMA_BASE_URL", "http://127.0.0.1:8080")),
     alertWebhookUrl: optional(env, "P1228_ALERT_WEBHOOK_URL"),
+    siteApiBaseUrl: (() => {
+      const raw = optional(env, "YANAGI_API_BASE_URL");
+      return raw === null ? null : stripTrailingSlash(raw);
+    })(),
+    siteApiSecret: optional(env, "YANAGI_INTEGRATION_SECRET"),
+    siteNotifyChannelId: optional(env, "P1228_TSUYU_NOTIFY_CHANNEL_ID"),
+    sitePollSeconds: positiveInt(env, "P1228_TSUYU_POLL_SECONDS", 60),
   };
 }
 
