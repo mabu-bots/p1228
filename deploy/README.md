@@ -79,6 +79,23 @@ Bot 本体とは独立した systemd タイマー3種で構成する（仕様は
 旧 Worker 用の変数（`P1228_GATEWAY_URL` / `P1228_WORKER_SECRET` 等）
 は新版では使わない。
 
+### 2.5 DB ディレクトリのグループ共有（必須）
+
+旧構成では DB を開くのが Gateway（OS ユーザー `p1228`）だけだった
+ため、DB ディレクトリは所有者だけが触れる権限（700／600）で足りた。
+新構成では Bot ごとに別 OS ユーザー（`p1228-general` 等）が同じ DB
+を開くので、共通グループ `p1228` で共有できるように切り替え時に
+一度だけ変更する。これを忘れると起動時に `SQLITE_CANTOPEN` で
+落ちる（2026-12-02 の切り替えで実際に踏み、対処した）。
+
+```bash
+chgrp p1228 /var/lib/p1228/database && chmod 2770 /var/lib/p1228/database
+chgrp p1228 /var/lib/p1228/database/p1228.db* && chmod 660 /var/lib/p1228/database/p1228.db*
+```
+
+あわせて各ユニットの `UMask=0007` で、WAL／SHM ファイルも
+グループ書き込み可能な状態で作られるようにする。
+
 ### 3. 段階切り替え
 
 Bot 単位で1体ずつ切り替える。旧構成は Gateway が3体の接続を持つ

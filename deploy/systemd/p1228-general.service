@@ -16,6 +16,7 @@ ExecStart=/usr/bin/node /opt/p1228/dist/src/index.js general
 Restart=always
 RestartSec=5
 TimeoutStopSec=15
+UMask=0007
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

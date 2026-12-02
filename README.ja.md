@@ -9,12 +9,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/mabu-bots/p1228/actions/workflows/ci.yml/badge.svg)](https://github.com/mabu-bots/p1228/actions/workflows/ci.yml)
 
-> **状態: ゼロから作り直し中（再実装進行中）**
+> **状態: 本番稼働中（2026-12-02 に切り替え完了）**
 > 本リポジトリは p1228 を TypeScript 単一コードベースで新規に
-> 作り直しているもの。旧実装（Go Gateway ＋ TypeScript Workers）は
-> フェーズごとに置き換える。計画・パリティ仕様・未決定事項は
-> [DESIGN.md](DESIGN.md) を参照。バージョンは再実装に伴い
-> v0.1.0 から振り直した。
+> 作り直したもので、2026-12-02 に本番サーバーで旧実装（Go
+> Gateway ＋ TypeScript Workers）から置き換えた。計画・パリティ
+> 仕様・未決定事項は [DESIGN.md](DESIGN.md) を参照。バージョンは
+> 再実装に伴い v0.1.0 から振り直した。
 
 ## Bot の役割
 

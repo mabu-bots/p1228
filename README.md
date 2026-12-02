@@ -10,13 +10,13 @@ administration and community features, plus two independent read-aloud
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/mabu-bots/p1228/actions/workflows/ci.yml/badge.svg)](https://github.com/mabu-bots/p1228/actions/workflows/ci.yml)
 
-> **Status: Rebuilt from scratch — under re-implementation.**
+> **Status: Running in production (cut over on 2026-12-02).**
 > This repository is a from-scratch re-implementation of p1228 in a
-> single TypeScript codebase. The previous implementation (a Go
-> gateway plus TypeScript workers) is being replaced phase by phase;
-> see [DESIGN.md](DESIGN.md) for the plan, the feature-parity spec,
-> and what is still undecided. The version numbering restarts at
-> v0.1.0 for the rebuild.
+> single TypeScript codebase. It replaced the previous implementation
+> (a Go gateway plus TypeScript workers) on the production server on
+> 2026-12-02; see [DESIGN.md](DESIGN.md) for the plan, the
+> feature-parity spec, and what is still undecided. The version
+> numbering restarts at v0.1.0 for the rebuild.
 
 ## The bots
 
