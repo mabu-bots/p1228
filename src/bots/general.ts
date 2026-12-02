@@ -9,6 +9,7 @@ import { Client, Events, GatewayIntentBits, Routes } from "discord.js";
 import { logger, setLogService } from "../logger.js";
 import { openDatabase } from "../db/index.js";
 import type { Config } from "../config.js";
+import { HealthMonitor } from "../health.js";
 import { PresenceCycle } from "../presence.js";
 import { StarSettings } from "../seitou/settings.js";
 import { SeitouState } from "../seitou/state.js";
@@ -53,6 +54,14 @@ export async function startGeneralBot(config: Config): Promise<Client> {
   client.on(Events.ShardReady, () => presence.markReady());
   client.on(Events.ShardResume, () => presence.markResumed());
   client.on(Events.ShardDisconnect, () => presence.markDisconnected());
+
+  // 🩺 DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
+  const health = new HealthMonitor({
+    botId: "general",
+    ping: () => store.ping(),
+    presence,
+  });
+  health.start();
 
   client.once(Events.ClientReady, (readyClient) => {
     logger.info("bot_ready", { bot_id: "general", user: readyClient.user.tag });

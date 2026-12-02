@@ -10,6 +10,7 @@
 import { Client, Events, GatewayIntentBits, Routes } from "discord.js";
 import type { BotId, Config } from "../config.js";
 import { openDatabase } from "../db/index.js";
+import { HealthMonitor } from "../health.js";
 import { logger, setLogService } from "../logger.js";
 import { PresenceCycle } from "../presence.js";
 import { READ_ALOUD_COMMANDS } from "../readaloud/commands.js";
@@ -55,6 +56,14 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
   client.on(Events.ShardReady, () => presence.markReady());
   client.on(Events.ShardResume, () => presence.markResumed());
   client.on(Events.ShardDisconnect, () => presence.markDisconnected());
+
+  // 🩺 DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
+  const health = new HealthMonitor({
+    botId,
+    ping: () => store.ping(),
+    presence,
+  });
+  health.start();
 
   client.once(Events.ClientReady, (readyClient) => {
     logger.info("bot_ready", { bot_id: botId, user: readyClient.user.tag });
