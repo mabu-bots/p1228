@@ -8,6 +8,7 @@ import { BOT_IDS, loadConfig, missingTokenBots, selectBotIds } from "../src/conf
 test("defaults: tokens are null and shared settings fall back", () => {
   const config = loadConfig({});
   assert.equal(config.bots.general.token, null);
+  assert.equal(config.bots.backstage.token, null);
   assert.equal(config.bots.read_aloud_a.token, null);
   assert.equal(config.bots.read_aloud_b.token, null);
   assert.equal(config.dbPath, "data/p1228.sqlite3");
@@ -25,6 +26,7 @@ test("bot display names and token env names are wired", () => {
   assert.equal(config.bots.read_aloud_a.displayName, "言ノ葉");
   assert.equal(config.bots.read_aloud_b.displayName, "紡言");
   assert.equal(config.bots.general.tokenEnvName, "P1228_GENERAL_TOKEN");
+  assert.equal(config.bots.backstage.tokenEnvName, "P1228_BACKSTAGE_TOKEN");
   assert.equal(config.bots.read_aloud_a.tokenEnvName, "P1228_READ_ALOUD_A_TOKEN");
   assert.equal(config.bots.read_aloud_b.tokenEnvName, "P1228_READ_ALOUD_B_TOKEN");
 });
@@ -64,6 +66,7 @@ test("selectBotIds: no argument or 'all' selects every bot", () => {
 
 test("selectBotIds: a single bot id selects only that bot", () => {
   assert.deepEqual(selectBotIds(["general"]), ["general"]);
+  assert.deepEqual(selectBotIds(["backstage"]), ["backstage"]);
   assert.deepEqual(selectBotIds(["read_aloud_b"]), ["read_aloud_b"]);
 });
 
@@ -83,7 +86,7 @@ test("missingTokenBots returns only the bots without a token", () => {
   const missing = missingTokenBots(config, BOT_IDS);
   assert.deepEqual(
     missing.map((bot) => bot.id),
-    ["read_aloud_a", "read_aloud_b"],
+    ["backstage", "read_aloud_a", "read_aloud_b"],
   );
   assert.deepEqual(missingTokenBots(config, ["general"]), []);
 });

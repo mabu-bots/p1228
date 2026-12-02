@@ -1,10 +1,12 @@
 // ==========================================
-// 📨 星燈の Gateway イベント処理
+// 📨 星燈（表側）と裏方の Gateway イベント処理
 // ==========================================
-// 📨 旧実装（star-events.ts）の移植。discord.js のイベントを購読し、
-// メンバー参加・退出・ロール変更、メッセージ（報酬・編集/削除ログ・
-// スティッキー再投稿）、音声状態（VC ログ・vc-auto）を処理する。
-// インメモリ状態は SeitouState に持ち、GuildCreate で再構築する。
+// 📨 旧実装（star-events.ts）の移植。表側（星燈）はインタラクション
+// （コマンド・ボタン）だけを購読し、メンバー参加・退出・ロール変更、
+// メッセージ（報酬・編集/削除ログ・スティッキー再投稿）、音声状態
+// （VC ログ・vc-auto）の自動処理は裏方 Bot が購読する（分割の判断は
+// DESIGN §7）。インメモリ状態は裏方の SeitouState に持ち、
+// GuildCreate で再構築する。
 
 import {
   ChannelType,
@@ -319,15 +321,25 @@ async function handleMessageDelete(deps: SeitouDeps, message: Message | PartialM
 }
 
 // ------------------------------------------
-// 📨 購読の登録
+// 📨 購読の登録（表側 / 裏方）
 // ------------------------------------------
 
+// 📨 表側（星燈）の購読: インタラクション（コマンドとボタン）だけ。
+// イベント自動処理は裏方へ分離した（DESIGN §7 の分割記録）。
 export function registerSeitouEvents(deps: SeitouDeps): void {
-  const { client, state } = deps;
+  const { client } = deps;
 
   client.on(Events.InteractionCreate, (interaction) => {
     guard("INTERACTION_CREATE", () => handleInteraction(deps, interaction));
   });
+}
+
+// 📨 裏方（backstage）の購読: Guild のスナップショット構築と、
+// メンバー・音声・メッセージ・チャンネルのイベント自動処理。
+// スラッシュコマンドは持たない。
+export function registerBackstageEvents(deps: SeitouDeps): void {
+  const { client, state } = deps;
+
   client.on(Events.GuildCreate, (guild) => {
     guard("GUILD_CREATE", () => handleGuildCreate(deps, guild));
   });

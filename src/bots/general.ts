@@ -24,13 +24,10 @@ export async function startGeneralBot(config: Config): Promise<Client> {
   const store = openDatabase({ path: config.dbPath });
   const client = new Client({
     intents: [
+      // 📌 表側はインタラクションだけを受けるため GUILDS のみ。
+      // 特権 intent（GUILD_MEMBERS / MESSAGE_CONTENT）とイベント
+      // 自動処理は裏方 Bot へ分離した（DESIGN §7 の分割記録）。
       GatewayIntentBits.Guilds,
-      // 📌 特権 intent 2種（旧実装と同じ）: メンバー参加・自動ロール用と、
-      // メッセージ報酬に必要な本文アクセス。
-      GatewayIntentBits.GuildMembers,
-      GatewayIntentBits.GuildMessages,
-      GatewayIntentBits.MessageContent,
-      GatewayIntentBits.GuildVoiceStates,
     ],
   });
   const deps: SeitouDeps = {

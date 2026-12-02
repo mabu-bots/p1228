@@ -1,0 +1,29 @@
+# ===== 裏方サービス（新構成） =====
+# メインボットの裏方（イベント自動処理専用）。表側（星燈）と同じ
+# コードベースを Bot 単位で起動する。トークン未設定の間は
+# enable しない（起動しても正常終了表示で終わるため、実トークンの
+# 設定後に有効化する）。
+[Unit]
+Description=p1228 裏方 (backstage, rebuilt TypeScript)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=p1228-backstage
+Group=p1228
+WorkingDirectory=/opt/p1228
+EnvironmentFile=/etc/p1228/backstage.env
+ExecStart=/usr/bin/node /opt/p1228/dist/src/index.js backstage
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+UMask=0007
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/p1228/database
+
+[Install]
+WantedBy=multi-user.target

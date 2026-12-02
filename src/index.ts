@@ -1,19 +1,22 @@
 // ==========================================
 // 📚 p1228 エントリポイント
 // ==========================================
-// 📚 1コードベースから3 Bot（星燈 / 言ノ葉 / 紡言）を起動する入口。
+// 📚 1コードベースから4 Bot（星燈 / 裏方 / 言ノ葉 / 紡言）を起動する入口。
 // 起動引数で Bot を選ぶ（無指定または "all" で全 Bot）。
 //
 //   node dist/src/index.js              → 全 Bot
 //   node dist/src/index.js general      → 星燈のみ
+//   node dist/src/index.js backstage    → 裏方のみ
 //   node dist/src/index.js read_aloud_a → 言ノ葉のみ
 //   node dist/src/index.js read_aloud_b → 紡言のみ
 //
 // 📌 星燈は Phase 2、言ノ葉・紡言は Phase 3 で実装済み。
+// 裏方はメインボットの分割で追加したイベント自動処理専用 Bot。
 // トークン未設定の Bot は、その旨を明確に表示して正常終了する
 // （土台フェーズの方針）。
 
 import { loadConfig, missingTokenBots, selectBotIds, type BotId } from "./config.js";
+import { startBackstageBot } from "./bots/backstage.js";
 import { startGeneralBot } from "./bots/general.js";
 import { startReadAloudBot } from "./bots/read-aloud.js";
 
@@ -51,8 +54,11 @@ async function main(): Promise<void> {
 
   for (const id of runnable) {
     if (id === "general") {
-      // 🤖 星燈: Phase 2 で実装済み。
+      // 🤖 星燈（表側）: Phase 2 で実装済み。
       await startGeneralBot(config);
+    } else if (id === "backstage") {
+      // 🎬 裏方: イベント自動処理専用。
+      await startBackstageBot(config);
     } else {
       // 🔊 言ノ葉・紡言: Phase 3 で実装済み（同一コードを Bot ごとに起動）。
       await startReadAloudBot(config, id);

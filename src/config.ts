@@ -11,11 +11,12 @@
 // 🤖 Bot の定義
 // ------------------------------------------
 
-// 📌 Bot の識別子。1コードベースから3 Bot を起動するための区分。
-export type BotId = "general" | "read_aloud_a" | "read_aloud_b";
+// 📌 Bot の識別子。1コードベースから4 Bot を起動するための区分。
+// backstage はメインボットの裏方（イベント自動処理専用。コマンドなし）。
+export type BotId = "general" | "backstage" | "read_aloud_a" | "read_aloud_b";
 
 // 📌 全 Bot の一覧（起動順）。
-export const BOT_IDS: readonly BotId[] = ["general", "read_aloud_a", "read_aloud_b"] as const;
+export const BOT_IDS: readonly BotId[] = ["general", "backstage", "read_aloud_a", "read_aloud_b"] as const;
 
 export interface BotConfig {
   // 📌 Bot の識別子
@@ -89,6 +90,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         watching: "サーバーを見守り中",
         token: optional(env, "P1228_GENERAL_TOKEN"),
         tokenEnvName: "P1228_GENERAL_TOKEN",
+      },
+      backstage: {
+        id: "backstage",
+        // 📌 表示名は新規 Bot の正式名が決まったら合わせる（当面の仮称）。
+        displayName: "裏方",
+        watching: "裏側で支え中",
+        token: optional(env, "P1228_BACKSTAGE_TOKEN"),
+        tokenEnvName: "P1228_BACKSTAGE_TOKEN",
       },
       read_aloud_a: {
         id: "read_aloud_a",

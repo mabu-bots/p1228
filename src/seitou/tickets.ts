@@ -134,6 +134,7 @@ guildId: string,
 userId: string,
 kind: TicketKind,
 eventId: string,
+userDisplayName?: string,
 ): Promise<{ channelId?: string; error?: string}> {
 const settings = deps.settings.getAll(guildId);
 const config = ticketConfigOf(settings, kind);
@@ -141,7 +142,7 @@ if (!config) return { error: "受付の設定がまだ完了していません�
 const channels = ticketChannelsOf(settings);
 const existing = Object.entries(channels).find(([, record]) => record.user_id === userId && record.kind === kind);
 if (existing) return { channelId: existing[0]};
-const username = deps.state.memberName(guildId, userId, "メンバー");
+const username = deps.state.memberName(guildId, userId, userDisplayName ?? "メンバー");
 const created = await createGuildChannel(deps.client, guildId, {
 name: kind === "tsukigakure"? `月隠れ相談-${username}`: `チケット-${username}`,
 type: 0,
@@ -312,7 +313,7 @@ if (!config) {
 message = "先に /tsukigakure panel で担当ロールとカテゴリーを設定してください。";
 } else {
 const member = interaction.options.getUser("member", true);
-const username = deps.state.memberName(guildId, member.id, member.id);
+const username = deps.state.memberName(guildId, member.id, member.globalName || member.username || member.id);
 const created = await createGuildChannel(deps.client, guildId, {
 name: `月隠れ-${username}`,
 type: 0,
@@ -336,7 +337,7 @@ message = "先に /tsukigakure panel で担当ロールとカテゴリーを設�
 } else {
 const member = interaction.options.getUser("member", true);
 const block = interaction.options.getUser("block", true);
-const username = deps.state.memberName(guildId, member.id, member.id);
+const username = deps.state.memberName(guildId, member.id, member.globalName || member.username || member.id);
 const created = await createGuildChannel(deps.client, guildId, {
 name: tempVoiceChannelName(username),
 type: 2,
@@ -361,7 +362,7 @@ if (customId === "ticket:open:general" || customId === "ticket:open:tsukigakure"
 const kind: TicketKind = customId === "ticket:open:tsukigakure"? "tsukigakure": "general";
 const guildId = interaction.guildId?? "";
 try {
-const result = await openTicketChannel(deps, guildId, interaction.user.id, kind, interaction.id);
+const result = await openTicketChannel(deps, guildId, interaction.user.id, kind, interaction.id, interaction.user.globalName || interaction.user.username);
 await interaction.reply({
 content: result.channelId? `受付しました: <#${result.channelId}>`: (result.error?? "作成に失敗しました。"),
 flags: MessageFlags.Ephemeral,
