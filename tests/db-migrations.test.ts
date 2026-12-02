@@ -34,7 +34,7 @@ function tableNames(db: Database.Database): string[] {
   return rows.map((row) => row.name);
 }
 
-// 📋 DESIGN §3.3 の25テーブル＋schema_migrations
+// 📋 DESIGN §3.3 の25テーブル＋サイト通知カーソル＋schema_migrations
 const EXPECTED_TABLES = [
   "audio_engine_settings",
   "audit_logs",
@@ -56,6 +56,7 @@ const EXPECTED_TABLES = [
   "read_aloud_settings",
   "schema_migrations",
   "shop_items",
+  "site_notify_cursors",
   "star_feature_actions",
   "sticky_messages",
   "user_inventory",
@@ -74,8 +75,9 @@ test("埋め込み SQL は同梱の .sql ファイルと完全一致する", () 
     "002_star_features.sql",
     "003_shop_role_fulfillment.sql",
     "004_backfill_legacy_shop_fulfillment.sql",
+    "005_site_notify.sql",
   ];
-  assert.equal(MIGRATIONS.length, 4);
+  assert.equal(MIGRATIONS.length, 5);
   MIGRATIONS.forEach((migration, index) => {
     // 📁 テストは dist/tests から動くため、ソースツリー側の原典を読む
     const onDisk = readFileSync(
@@ -91,7 +93,7 @@ test("埋め込み SQL は同梱の .sql ファイルと完全一致する", () 
 // 💾 空 DB への適用
 // ------------------------------------------
 
-test("空 DB に 001〜004 が適用され、25テーブル＋記録が揃う", () => {
+test("空 DB に 001〜005 が適用され、26テーブル＋記録が揃う", () => {
   const { dir, path } = tempDbPath();
   try {
     const store = openDatabase({ path, hooks: { clock: () => T1 } });
@@ -100,7 +102,7 @@ test("空 DB に 001〜004 が適用され、25テーブル＋記録が揃う", 
     const applied = store.appliedMigrations();
     assert.deepEqual(
       applied.map((row) => row.version),
-      [1, 2, 3, 4],
+      [1, 2, 3, 4, 5],
     );
     assert.ok(applied.every((row) => row.applied_at === "2026-11-28T12:00:00.000000000Z"));
     // 🎭 003 の列が user_inventory にある
@@ -152,7 +154,7 @@ test("記録済み DB を開き直しても migration は再適用されない",
 // 💾 旧形式 DB（001 / 002 のみ）のアップグレード
 // ------------------------------------------
 
-test("001 / 002 のみ適用済みの旧 DB は 003 / 004 で引き上げられる", () => {
+test("001 / 002 のみ適用済みの旧 DB は 003〜005 で引き上げられる", () => {
   const { dir, path } = tempDbPath();
   try {
     // 🏗️ 旧形式のフィクスチャを手で組む: 001 / 002 を適用して記録し、
@@ -178,7 +180,7 @@ test("001 / 002 のみ適用済みの旧 DB は 003 / 004 で引き上げられ�
     const store = openDatabase({ path, hooks: { clock: () => T1 } });
     assert.deepEqual(
       store.appliedMigrations().map((row) => row.version),
-      [1, 2, 3, 4],
+      [1, 2, 3, 4, 5],
     );
     const inventory = store.getInventoryItem("g1", "u1", "legacy-item");
     assert.equal(inventory?.role_status, "fulfilled");

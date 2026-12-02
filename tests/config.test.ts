@@ -9,6 +9,7 @@ test("defaults: tokens are null and shared settings fall back", () => {
   const config = loadConfig({});
   assert.equal(config.bots.general.token, null);
   assert.equal(config.bots.backstage.token, null);
+  assert.equal(config.bots.tsuyu.token, null);
   assert.equal(config.bots.read_aloud_a.token, null);
   assert.equal(config.bots.read_aloud_b.token, null);
   assert.equal(config.dbPath, "data/p1228.sqlite3");
@@ -28,6 +29,8 @@ test("bot display names and token env names are wired", () => {
   assert.equal(config.bots.general.tokenEnvName, "P1228_GENERAL_TOKEN");
   assert.equal(config.bots.backstage.tokenEnvName, "P1228_BACKSTAGE_TOKEN");
   assert.equal(config.bots.backstage.displayName, "影縫");
+  assert.equal(config.bots.tsuyu.tokenEnvName, "P1228_TSUYU_TOKEN");
+  assert.equal(config.bots.tsuyu.displayName, "月結");
   assert.equal(config.bots.read_aloud_a.tokenEnvName, "P1228_READ_ALOUD_A_TOKEN");
   assert.equal(config.bots.read_aloud_b.tokenEnvName, "P1228_READ_ALOUD_B_TOKEN");
 });
@@ -68,6 +71,7 @@ test("selectBotIds: no argument or 'all' selects every bot", () => {
 test("selectBotIds: a single bot id selects only that bot", () => {
   assert.deepEqual(selectBotIds(["general"]), ["general"]);
   assert.deepEqual(selectBotIds(["backstage"]), ["backstage"]);
+  assert.deepEqual(selectBotIds(["tsuyu"]), ["tsuyu"]);
   assert.deepEqual(selectBotIds(["read_aloud_b"]), ["read_aloud_b"]);
 });
 
@@ -87,7 +91,30 @@ test("missingTokenBots returns only the bots without a token", () => {
   const missing = missingTokenBots(config, BOT_IDS);
   assert.deepEqual(
     missing.map((bot) => bot.id),
-    ["backstage", "read_aloud_a", "read_aloud_b"],
+    ["backstage", "tsuyu", "read_aloud_a", "read_aloud_b"],
   );
   assert.deepEqual(missingTokenBots(config, ["general"]), []);
+});
+
+test("site integration settings default to disabled", () => {
+  const config = loadConfig({});
+  assert.equal(config.siteApiBaseUrl, null);
+  assert.equal(config.siteApiSecret, null);
+  assert.equal(config.siteNotifyChannelId, null);
+  assert.equal(config.sitePollSeconds, 60);
+});
+
+test("site integration settings are read from env", () => {
+  const config = loadConfig({
+    YANAGI_API_BASE_URL: "https://example.com/",
+    YANAGI_INTEGRATION_SECRET: "secret",
+    P1228_TSUYU_NOTIFY_CHANNEL_ID: "1234567890",
+    P1228_TSUYU_POLL_SECONDS: "30",
+    P1228_TSUYU_TOKEN: "token",
+  });
+  assert.equal(config.siteApiBaseUrl, "https://example.com");
+  assert.equal(config.siteApiSecret, "secret");
+  assert.equal(config.siteNotifyChannelId, "1234567890");
+  assert.equal(config.sitePollSeconds, 30);
+  assert.equal(config.bots.tsuyu.token, "token");
 });

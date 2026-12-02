@@ -3,8 +3,8 @@
 // ==========================================
 // 💾 旧実装（Go）の migrate と同じ手順・同じ意味で適用する。
 //
-// - 001 / 002 は全面 IF NOT EXISTS のため、記録の有無にかかわらず
-//   毎回流しても安全（旧実装も毎回流していた）。
+// - 001 / 002 / 005 は全面 IF NOT EXISTS のため、記録の有無に
+//   かかわらず毎回流しても安全（001 / 002 は旧実装も毎回流していた）。
 // - 003 / 004 は冪等ではない（ALTER TABLE / 一度きりのバックフィル）
 //   ため、schema_migrations に未記録の場合だけ実行する。
 // - 適用は全体を1トランザクションで行い、記録も同じ取引で入れる。
@@ -39,11 +39,11 @@ export function runMigrations(db: Database.Database, appliedAt: Date): number[] 
         .map((row) => (row as { version: number }).version),
     );
 
-    for (const version of [1, 2, 3, 4]) {
+    for (const version of [1, 2, 3, 4, 5]) {
       const sql = byVersion.get(version);
       if (sql === undefined) throw new Error(`migration ${version} is missing`);
-      if (version <= 2) {
-        // 💾 001 / 002 は冪等。旧実装と同じく毎回流し、記録は OR IGNORE。
+      if (version <= 2 || version === 5) {
+        // 💾 001 / 002 / 005 は冪等。毎回流し、記録は OR IGNORE。
         db.exec(sql);
         db.prepare(
           "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(?, ?)",

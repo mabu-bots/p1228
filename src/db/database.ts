@@ -17,6 +17,7 @@ import * as points from "./points.js";
 import * as shop from "./shop.js";
 import * as readaloud from "./readaloud.js";
 import * as infra from "./infra.js";
+import * as siteNotify from "./site-notify.js";
 
 // ------------------------------------------
 // 💾 接続
@@ -143,6 +144,11 @@ export class Store {
   buyShopItem = (args: Parameters<typeof shop.buyShopItem>[1]) => shop.buyShopItem(this.ctx, args);
   completeShopRoleGrant = (guildId: string, userId: string, itemId: string) =>
     shop.completeShopRoleGrant(this.ctx, guildId, userId, itemId);
+
+  // ---- 📮 サイト通知カーソル（site-notify） ----
+  getSiteNotifyCursor = (kind: string) => siteNotify.getSiteNotifyCursor(this.ctx, kind);
+  setSiteNotifyCursor = (kind: string, lastId: number) =>
+    siteNotify.setSiteNotifyCursor(this.ctx, kind, lastId);
 
   // ---- 🔊 読み上げ・辞書・監査（readaloud） ----
   getReadAloudSettings = (scope: string, scopeId: string) =>
