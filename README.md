@@ -69,8 +69,10 @@ process exits normally instead of crash-looping.
 
 ## Operations
 
-Scheduled jobs run as systemd timers, independent of the bot
-processes (definitions and scripts in [deploy/](deploy/README.md)):
+The bots run as one systemd unit per bot, and scheduled jobs run as
+systemd timers independent of the bot processes (unit definitions,
+scripts, and the production cutover procedure in
+[deploy/](deploy/README.md)):
 daily SQLite backup (03:50 UTC), daily log archive (03:20 UTC,
 90-day retention), and a storage monitor every 10 minutes that only
 notifies and never deletes automatically.

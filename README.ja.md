@@ -64,8 +64,9 @@ npm start              # 全 Bot。1体だけなら node dist/src/index.js gener
 
 ## 運用
 
-定期処理は Bot 本体とは独立した systemd タイマーで回す（定義と
-スクリプトは [deploy/](deploy/README.md)）: SQLite バックアップ
+Bot 本体は Bot ごとの systemd ユニットで、定期処理は Bot 本体とは
+独立した systemd タイマーで回す（定義・スクリプト・本番切り替え
+手順は [deploy/](deploy/README.md)）: SQLite バックアップ
 （毎日 03:50 UTC）、ログアーカイブ（毎日 03:20 UTC、90日保持）、
 ストレージ監視（10分間隔、通知のみで自動削除しない）。
 
