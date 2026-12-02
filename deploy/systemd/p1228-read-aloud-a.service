@@ -1,0 +1,28 @@
+# ===== 1. 言ノ葉サービス（新構成） =====
+# TS 単一構成の入口を Bot 単位で起動する。旧構成の Gateway への
+# 依存は無い（各 Bot が自分のトークンで Discord へ直接接続する）。
+[Unit]
+Description=p1228 言ノ葉 (read_aloud_a, rebuilt TypeScript)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=p1228-read-aloud-a
+Group=p1228
+WorkingDirectory=/opt/p1228
+EnvironmentFile=/etc/p1228/read-aloud-a.env
+ExecStart=/usr/bin/node /opt/p1228/dist/src/index.js read_aloud_a
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+UMask=0007
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/p1228/database /var/cache/p1228/audio
+
+[Install]
+WantedBy=multi-user.target

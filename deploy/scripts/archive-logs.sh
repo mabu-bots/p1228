@@ -19,7 +19,7 @@ archive_one() {
   service="${BASH_REMATCH[1]}"
   day="${BASH_REMATCH[2]}"
   case "$service" in
-    p1228-gateway | p1228-general | p1228-read-aloud-a | p1228-read-aloud-b | p1228-db-backup | p1228-log-archive | p1228-storage-monitor | system) ;;
+    p1228-general | p1228-read-aloud-a | p1228-read-aloud-b | p1228-db-backup | p1228-log-archive | p1228-storage-monitor | system) ;;
     *)
       echo "Unknown log service prefix: $service" >&2
       return 1
@@ -37,7 +37,7 @@ archive_one() {
 # ===== 3. アーカイブ生成 =====
 # Generate previous UTC day's journal archives.
 DAY="$(date -u -d 'yesterday' +%F)"
-UNITS=(system p1228-gateway p1228-general p1228-read-aloud-a p1228-read-aloud-b p1228-db-backup p1228-log-archive p1228-storage-monitor)
+UNITS=(system p1228-general p1228-read-aloud-a p1228-read-aloud-b p1228-db-backup p1228-log-archive p1228-storage-monitor)
 for unit in "${UNITS[@]}"; do
   file="$ARCHIVE_DIR/${unit}__${DAY}.jsonl.gz"
   [[ -s "$file" ]] && continue
