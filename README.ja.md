@@ -20,14 +20,15 @@
 
 | Bot | 役割 |
 |---|---|
-| 星燈（general） | サーバー機能・管理全般: 参加/退出メッセージ、自動ロール、ブラックリスト、ログ振り分け、Sticky、ロールパネル、ポイント経済（おみくじ・抽選・ロールショップ）、一時 VC 自動生成、チケット、月隠れ、ローカル LLM を使う `/ai` |
+| 星燈（general） | 表側: サーバー機能・管理のコマンド全般: ブラックリスト、ログ設定、ロールパネル、ポイント経済（おみくじ・抽選・ロールショップ）、チケット、月隠れ、ローカル LLM を使う `/ai` |
+| 裏方（backstage） | 裏方: イベント自動処理専用（コマンドなし）: 参加/退出メッセージ、自動ロール、メッセージ報酬、Sticky 再投稿、一時 VC 自動生成、監査ログ |
 | 言ノ葉（read_aloud_a） | 読み上げ Bot（独立 Voice セッション）。VOICEVOX 互換エンジンでテキストチャンネルを読み上げる |
 | 紡言（read_aloud_b） | 読み上げ Bot の2体目（同一コード・別プロセス・独立 Voice セッション） |
 
 ## 構成
 
 - **TypeScript 単一構成**（Node.js 22 以上、discord.js）。1つの入口
-  から3 Bot の任意の組み合わせを起動し、DB 層・プレゼンスサイクル・
+  から4 Bot の任意の組み合わせを起動し、DB 層・プレゼンスサイクル・
   音声まわりは共有モジュール化する。旧構成の Go Gateway ＋ TS
   Workers 分離は廃止し、各 Bot が自分のトークンで Discord へ直接
   接続する。
@@ -57,7 +58,7 @@
 
 ```bash
 npm ci
-cp .env.example .env   # 3 Bot 分のトークンを記入
+cp .env.example .env   # 4 Bot 分のトークンを記入
 npm run build
 npm start              # 全 Bot。1体だけなら node dist/src/index.js general
 ```

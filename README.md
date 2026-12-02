@@ -1,9 +1,10 @@
 # p1228
 
-Three Discord bots — **星燈 (Seitō)**, **言ノ葉 (Kotonoha)**, and
-**紡言 (Tsumugi)** — that run the Yonagi Discord server: server
-administration and community features, plus two independent read-aloud
-(text-to-speech) bots.
+Four Discord bots — **星燈 (Seitō)**, its backstage counterpart,
+**言ノ葉 (Kotonoha)**, and **紡言 (Tsumugi)** — that run the Yonagi
+Discord server: server administration and community features (split
+between the front-facing 星燈 and a backstage automation bot), plus
+two independent read-aloud (text-to-speech) bots.
 
 [日本語版 README](README.ja.md)
 
@@ -29,7 +30,7 @@ administration and community features, plus two independent read-aloud
 ## Architecture
 
 - **Single TypeScript codebase** (Node.js ≥ 22, discord.js). One entry
-  point starts any or all of the three bots; shared modules (database
+  point starts any or all of the four bots; shared modules (database
   layer, presence cycle, voice helpers) are used by all of them. The
   previous split into a Go gateway and TypeScript workers is gone —
   each bot now connects to Discord directly with its own token.
@@ -54,7 +55,7 @@ end-to-end from Discord.
 ## Requirements
 
 - Node.js 22 or later
-- Three Discord applications (one bot user per bot)
+- Four Discord applications (one bot user per bot)
 - For read-aloud: a VOICEVOX ENGINE compatible HTTP API
 - For `/ai`: a llama.cpp llama-server (OpenAI-compatible API)
 
@@ -62,7 +63,7 @@ end-to-end from Discord.
 
 ```bash
 npm ci
-cp .env.example .env   # fill in the three bot tokens
+cp .env.example .env   # fill in the four bot tokens
 npm run build
 npm start              # all bots; or: node dist/src/index.js general
 ```

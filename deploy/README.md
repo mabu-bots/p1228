@@ -1,6 +1,6 @@
 # deploy — 運用資産（systemd ユニット・タイマーとスクリプト）
 
-本番（台1 yanagi）の配置物は、Bot 本体の systemd ユニット3件と、
+本番（台1 yanagi）の配置物は、Bot 本体の systemd ユニット4件と、
 Bot 本体とは独立した systemd タイマー3種で構成する（仕様は DESIGN
 §3.4）。本書には Phase 5（本番切り替え）の手順も含める。
 
@@ -9,6 +9,7 @@ Bot 本体とは独立した systemd タイマー3種で構成する（仕様は
 | ユニット | 対象 | 起動コマンド | env ファイル |
 |---|---|---|---|
 | `p1228-general.service` | 星燈 | `node /opt/p1228/dist/src/index.js general` | `/etc/p1228/general.env` |
+| `p1228-backstage.service` | 裏方 | `node /opt/p1228/dist/src/index.js backstage` | `/etc/p1228/backstage.env` |
 | `p1228-read-aloud-a.service` | 言ノ葉 | `node /opt/p1228/dist/src/index.js read_aloud_a` | `/etc/p1228/read-aloud-a.env` |
 | `p1228-read-aloud-b.service` | 紡言 | `node /opt/p1228/dist/src/index.js read_aloud_b` | `/etc/p1228/read-aloud-b.env` |
 
@@ -16,10 +17,31 @@ Bot 本体とは独立した systemd タイマー3種で構成する（仕様は
   自分のトークンで Discord へ直接接続する。
 - ユニットは旧構成と同じ OS ユーザー（`p1228-general` /
   `p1228-read-aloud-a` / `p1228-read-aloud-b`、グループ `p1228`）で
+  動かす。裏方は新規 OS ユーザー `p1228-backstage`（グループ
+  `p1228`）を作って動かす。
   動かし、`WorkingDirectory=/opt/p1228`、`ProtectSystem=strict` の
   もとで書き込み先を `ReadWritePaths`（DB ディレクトリ、読み上げは
   音声キャッシュも）だけに絞る。
 - 配置: `deploy/systemd/p1228-*.service` → `/etc/systemd/system/`
+
+### 裏方（backstage）の有効化手順
+
+裏方は新規 Discord アプリケーションが前提のため、通常の配置とは
+別に次の前提が揃ってから有効化する。
+
+1. Developer Portal で新規アプリケーションを作成し、Bot を有効化。
+   Privileged Gateway Intents の Server Members と Message Content
+   を ON にする
+2. Bot トークンを `/etc/p1228/backstage.env` に
+   `P1228_BACKSTAGE_TOKEN` として保存する（mode 600）。
+   あわせて `P1228_DB_PATH=/var/lib/p1228/database/p1228.db` を入れる
+3. OS ユーザーを作る: `useradd --system --no-create-home
+   --shell /usr/sbin/nologin p1228-backstage` のうえで
+   `usermod -aG p1228 p1228-backstage`
+4. Bot を夜凪鯖へ招待する（権限: メッセージ送信、チャンネル管理、
+   ロール管理、メッセージ履歴の閲覧など自動処理に必要なもの）
+5. config の表示名（仮称「裏方」）を正式名へ合わせ、ビルド・配置
+   してから `systemctl enable --now p1228-backstage.service`
 
 ## タイマー3種
 
