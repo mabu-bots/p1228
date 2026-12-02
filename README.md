@@ -46,7 +46,10 @@ Feature parity with the previous implementation is the acceptance
 bar: 24 top-level slash commands (18 for 星燈 incl. 25 subcommands,
 3 each for the read-aloud bots), the presence spec above, and the
 existing database contents (points balances, shop purchases, settings,
-dictionaries).
+dictionaries). On top of parity, the read-aloud bots gained settings,
+dictionary and speaker commands (/config, /guild-config, /dictionary,
+/speakers; 7 commands each, 32 in total) so they can be operated
+end-to-end from Discord.
 
 ## Requirements
 

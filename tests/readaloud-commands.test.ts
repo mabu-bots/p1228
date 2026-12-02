@@ -15,10 +15,15 @@ type CommandJson = {
 const commands = READ_ALOUD_COMMANDS as unknown as CommandJson[];
 
 test("read-aloud commands match the legacy definitions", () => {
-  assert.deepEqual(
-    commands.map((command) => command.name),
-    ["join", "leave", "say"],
-  );
+  assert.deepEqual(commands.map((command) => command.name), [
+    "join",
+    "leave",
+    "say",
+    "config",
+    "guild-config",
+    "dictionary",
+    "speakers",
+  ]);
   const join = commands[0];
   assert.equal(join?.description, "指定したボイスチャンネルに接続します");
   assert.equal(join?.options?.length, 1);
@@ -41,4 +46,32 @@ test("read-aloud commands match the legacy definitions", () => {
   assert.equal(text?.["type"], 3);
   assert.equal(text?.["required"], true);
   assert.equal(text?.["max_length"], 1000);
+});
+
+test("completion commands (config / guild-config / dictionary / speakers) are defined", () => {
+  const config = commands[3];
+  const configSubs = (config?.options ?? []).map((option) => option["name"]);
+  assert.deepEqual(configSubs, ["show", "set", "reset"]);
+  const setOptions = ((config?.options?.[1]?.["options"] ?? []) as Array<Record<string, unknown>>).map(
+    (option) => option["name"],
+  );
+  assert.deepEqual(setOptions, ["enabled", "speaker", "speed", "volume"]);
+  const speaker = ((config?.options?.[1]?.["options"] ?? []) as Array<Record<string, unknown>>)[1];
+  assert.equal(speaker?.["autocomplete"], true);
+
+  const guildConfig = commands[4];
+  assert.deepEqual(
+    (guildConfig?.options ?? []).map((option) => option["name"]),
+    ["show", "set", "reset"],
+  );
+
+  const dictionary = commands[5];
+  assert.deepEqual(
+    (dictionary?.options ?? []).map((option) => option["name"]),
+    ["add", "remove", "list"],
+  );
+
+  const speakers = commands[6];
+  assert.equal(speakers?.name, "speakers");
+  assert.deepEqual(speakers?.options ?? [], []);
 });

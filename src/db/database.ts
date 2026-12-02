@@ -151,6 +151,8 @@ export class Store {
     readaloud.getReadAloudSettingsRow(this.ctx, scope, scopeId);
   putReadAloudSettings = (scope: string, scopeId: string, settingsJson: string, actor: string) =>
     readaloud.putReadAloudSettings(this.ctx, scope, scopeId, settingsJson, actor);
+  deleteReadAloudSettings = (scope: string, scopeId: string, actor: string) =>
+    readaloud.deleteReadAloudSettings(this.ctx, scope, scopeId, actor);
   getDictionary = (scope: string, scopeId: string) => readaloud.getDictionary(this.ctx, scope, scopeId);
   listDictionaries = () => readaloud.listDictionaries(this.ctx);
   listDictionaryEntries = (scope: string, scopeId: string) =>
