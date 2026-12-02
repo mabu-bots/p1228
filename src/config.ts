@@ -93,8 +93,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       },
       backstage: {
         id: "backstage",
-        // 📌 表示名は新規 Bot の正式名が決まったら合わせる（当面の仮称）。
-        displayName: "裏方",
+        displayName: "影縫",
         watching: "裏側で支え中",
         token: optional(env, "P1228_BACKSTAGE_TOKEN"),
         tokenEnvName: "P1228_BACKSTAGE_TOKEN",
