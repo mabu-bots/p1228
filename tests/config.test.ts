@@ -27,6 +27,7 @@ test("bot display names and token env names are wired", () => {
   assert.equal(config.bots.read_aloud_b.displayName, "紡言");
   assert.equal(config.bots.general.tokenEnvName, "P1228_GENERAL_TOKEN");
   assert.equal(config.bots.backstage.tokenEnvName, "P1228_BACKSTAGE_TOKEN");
+  assert.equal(config.bots.backstage.displayName, "影縫");
   assert.equal(config.bots.read_aloud_a.tokenEnvName, "P1228_READ_ALOUD_A_TOKEN");
   assert.equal(config.bots.read_aloud_b.tokenEnvName, "P1228_READ_ALOUD_B_TOKEN");
 });

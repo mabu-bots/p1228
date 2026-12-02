@@ -40,8 +40,8 @@ Bot 本体とは独立した systemd タイマー3種で構成する（仕様は
    `usermod -aG p1228 p1228-backstage`
 4. Bot を夜凪鯖へ招待する（権限: メッセージ送信、チャンネル管理、
    ロール管理、メッセージ履歴の閲覧など自動処理に必要なもの）
-5. config の表示名（仮称「裏方」）を正式名へ合わせ、ビルド・配置
-   してから `systemctl enable --now p1228-backstage.service`
+5. ビルド・配置してから
+   `systemctl enable --now p1228-backstage.service`
 
 ## タイマー3種
 
