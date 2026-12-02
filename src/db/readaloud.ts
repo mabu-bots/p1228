@@ -131,6 +131,31 @@ export function putReadAloudSettings(
   return run();
 }
 
+// 🔊 設定行を削除し、既定値へ戻す（リセット用）。削除したかどうかを
+// 返し、実際に消えたときだけ監査ログへ残す。
+export function deleteReadAloudSettings(
+  ctx: DbContext,
+  scope: string,
+  scopeId: string,
+  actor: string,
+): boolean {
+  if (!validScope(scope, scopeId)) throw new Error("invalid scope");
+  const run = ctx.db.transaction((): boolean => {
+    const result = ctx.db
+      .prepare("DELETE FROM read_aloud_settings WHERE scope = ? AND scope_id = ?")
+      .run(scope, scopeId);
+    if (Number(result.changes) === 0) return false;
+    appendAuditLog(ctx, {
+      actor,
+      action: "read_aloud_settings.delete",
+      target: `${scope}:${scopeId}`,
+      detailsJson: "{}",
+    });
+    return true;
+  });
+  return run();
+}
+
 // ------------------------------------------
 // 📖 辞書
 // ------------------------------------------

@@ -26,10 +26,10 @@ import {
   type VoiceConnection,
 } from "@discordjs/voice";
 import type { BotId } from "../config.js";
-import type { Store } from "../db/index.js";
+import type { DictionaryEntry, Store } from "../db/index.js";
 import { logger } from "../logger.js";
 import { applyDictionary, resolveDictionary } from "./dictionary.js";
-import type { AudioSynthesizer } from "./engine.js";
+import type { AudioSynthesizer, SpeakerStyle } from "./engine.js";
 import { SpeechQueue, type SpeechQueueItem } from "./queue.js";
 import { resolveReadAloudSettings, type ReadAloudSettings } from "./settings.js";
 
@@ -67,8 +67,108 @@ const MAX_SPEECH_CHARS = 5_000;
 
 export class ReadAloudVoiceService {
   private readonly sessions = new Map<string, GuildVoiceSession>();
+  // 🎙️ 話者一覧のキャッシュ（エンジンへの問い合わせを抑える）
+  private speakersCache: { speakers: SpeakerStyle[]; fetchedAt: number } | null = null;
 
   constructor(private readonly deps: ReadAloudServiceDeps) {}
+
+  // ------------------------------------------
+  // ⚙️ 設定・辞書・話者（コマンド層からの操作）
+  // ------------------------------------------
+
+  // ⚙️ 合成済みの設定を返す（表示用）。
+  resolvedSettings(guildId: string, userId?: string): ReadAloudSettings {
+    return resolveReadAloudSettings(this.deps.store, guildId, userId).settings;
+  }
+
+  // ⚙️ スコープの設定を更新する。未指定の項目はそのスコープで解決した
+  // 現在値（global→guild→user 合成）を引き継ぎ、完全な設定として
+  // 保存する（DB 層が範囲検証と監査ログを行う）。
+  updateSettings(args: {
+    scope: "guild" | "user";
+    guildId: string;
+    userId: string;
+    actor: string;
+    patch: Partial<ReadAloudSettings>;
+  }): ReadAloudSettings {
+    const scopeId = args.scope === "guild" ? args.guildId : args.userId;
+    const base = this.resolvedSettings(args.guildId, args.scope === "user" ? args.userId : undefined);
+    const next: ReadAloudSettings = { ...base, ...args.patch };
+    this.deps.store.putReadAloudSettings(args.scope, scopeId, JSON.stringify(next), args.actor);
+    return next;
+  }
+
+  // ⚙️ スコープの設定行を削除し、既定値（と上位スコープ）へ戻す。
+  resetSettings(args: { scope: "guild" | "user"; guildId: string; userId: string; actor: string }): boolean {
+    const scopeId = args.scope === "guild" ? args.guildId : args.userId;
+    return this.deps.store.deleteReadAloudSettings(args.scope, scopeId, args.actor);
+  }
+
+  // 📖 辞書エントリを追加・更新する（DB 層が検証と監査ログを行う）。
+  addDictionaryEntry(args: {
+    scope: "guild" | "user";
+    guildId: string;
+    userId: string;
+    word: string;
+    reading: string;
+    actor: string;
+  }): void {
+    const scopeId = args.scope === "guild" ? args.guildId : args.userId;
+    this.deps.store.putDictionaryEntry({
+      scope: args.scope,
+      scopeId,
+      word: args.word,
+      reading: args.reading,
+      actor: args.actor,
+    });
+  }
+
+  // 📖 辞書エントリを削除する。削除前の有無を返す。
+  removeDictionaryEntry(args: {
+    scope: "guild" | "user";
+    guildId: string;
+    userId: string;
+    word: string;
+  }): boolean {
+    const scopeId = args.scope === "guild" ? args.guildId : args.userId;
+    const before = this.deps.store.listDictionaryEntries(args.scope, scopeId);
+    if (!before.some((entry) => entry.word === args.word)) return false;
+    this.deps.store.deleteDictionaryEntry(args.scope, scopeId, args.word);
+    return true;
+  }
+
+  // 📖 スコープの辞書エントリ一覧を返す。
+  listDictionaryEntries(args: {
+    scope: "guild" | "user";
+    guildId: string;
+    userId: string;
+  }): DictionaryEntry[] {
+    const scopeId = args.scope === "guild" ? args.guildId : args.userId;
+    return this.deps.store.listDictionaryEntries(args.scope, scopeId);
+  }
+
+  // 🎙️ 話者一覧（10分キャッシュ）。エンジン停止時は例外にする。
+  async listSpeakers(): Promise<SpeakerStyle[]> {
+    const now = Date.now();
+    if (this.speakersCache && now - this.speakersCache.fetchedAt < 10 * 60_000) {
+      return this.speakersCache.speakers;
+    }
+    const speakers = await this.deps.synthesizer.listSpeakers();
+    this.speakersCache = { speakers, fetchedAt: now };
+    return speakers;
+  }
+
+  // 🎙️ 話者 ID から表示名を作る（一覧に無ければ ID のみ）。
+  async speakerLabel(speakerId: number): Promise<string> {
+    try {
+      const speakers = await this.listSpeakers();
+      const found = speakers.find((speaker) => speaker.id === speakerId);
+      if (found) return `${found.character}（${found.style}） [ID: ${speakerId}]`;
+    } catch {
+      // 🎙️ エンジン停止時は ID 表示に落とす。
+    }
+    return `ID: ${speakerId}`;
+  }
 
   // ------------------------------------------
   // 🔊 接続・退出

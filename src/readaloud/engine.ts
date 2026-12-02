@@ -56,6 +56,16 @@ export interface VoicevoxEngineOptions {
   synthesisTimeoutMs?: number;
 }
 
+// 🎙️ 話者スタイル1件（キャラクター名＋スタイル名＋ID）。
+export interface SpeakerStyle {
+  // 🔊 VOICEVOX の話者 ID（スタイル単位）
+  id: number;
+  // 🎙️ キャラクター名（例: ずんだもん）
+  character: string;
+  // 🎙️ スタイル名（例: ノーマル）
+  style: string;
+}
+
 export class VoicevoxEngine {
   private readonly baseUrl: string;
   private readonly fetchFn: FetchFn;
@@ -72,6 +82,29 @@ export class VoicevoxEngine {
   // 🎙️ ベース URL（キャッシュキーに含めるエンジン識別子）。
   get engineId(): string {
     return this.baseUrl;
+  }
+
+  // 🎙️ 話者一覧（GET /speakers を平坦化）。/speakers コマンドと
+  // 話者のオートコンプリートで使う。
+  async listSpeakers(): Promise<SpeakerStyle[]> {
+    const response = await this.fetchFn(new URL(`${this.baseUrl}/speakers`), {
+      method: "GET",
+      signal: AbortSignal.timeout(this.queryTimeoutMs),
+    });
+    if (!response.ok) {
+      throw new Error(`Audio engine speakers failed: HTTP ${response.status}`);
+    }
+    const characters = (await response.json()) as Array<{
+      name: string;
+      styles: Array<{ id: number; name: string }>;
+    }>;
+    const speakers: SpeakerStyle[] = [];
+    for (const character of characters) {
+      for (const style of character.styles) {
+        speakers.push({ id: style.id, character: character.name, style: style.name });
+      }
+    }
+    return speakers.sort((a, b) => a.id - b.id);
   }
 
   // 🎙️ audio_query を取得し、話速・音量を反映して synthesis する。
@@ -276,6 +309,11 @@ export class AudioSynthesizer {
     private readonly engine: VoicevoxEngine,
     private readonly cache: AudioCache,
   ) {}
+
+  // 🎙️ 話者一覧をエンジンから取得する（委譲）。
+  async listSpeakers(): Promise<SpeakerStyle[]> {
+    return this.engine.listSpeakers();
+  }
 
   // 🎙️ キャッシュにあればそれを返し、無ければ合成して保存する。
   // 上限より大きい音声は保存せずにそのまま返す（旧実装と同じ）。

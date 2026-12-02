@@ -9,12 +9,15 @@
 import {
   Events,
   MessageFlags,
+  PermissionFlagsBits,
+  type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type Client,
   type Interaction,
 } from "discord.js";
 import type { BotId } from "../config.js";
 import { execLog, logger } from "../logger.js";
+import type { ReadAloudSettings } from "./settings.js";
 import type { ReadAloudVoiceService } from "./service.js";
 
 // ------------------------------------------
@@ -91,9 +94,10 @@ export function registerReadAloudEvents(deps: ReadAloudDeps): void {
 
 async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction): Promise<void> {
   const { service } = deps;
-  // ⌨️ オートコンプリートは旧実装と同じく空の候補で応答する。
+  // ⌨️ オートコンプリート: 話者オプションだけ実候補を返す（名前の
+  // 部分一致、上位25件）。それ以外と取得失敗時は空の候補。
   if (interaction.isAutocomplete()) {
-    await interaction.respond([]);
+    await handleAutocomplete(service, interaction);
     return;
   }
   if (!interaction.isChatInputCommand()) return;
@@ -169,8 +173,254 @@ async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction):
     return;
   }
 
+  if (name === "config" || name === "guild-config") {
+    await handleSettingsCommand(deps, command, name === "guild-config" ? "guild" : "user");
+    return;
+  }
+
+  if (name === "dictionary") {
+    await handleDictionaryCommand(deps, command);
+    return;
+  }
+
+  if (name === "speakers") {
+    await command.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      const speakers = await service.listSpeakers();
+      const lines = speakers.map((speaker) => `${speaker.id}: ${speaker.character}（${speaker.style}）`);
+      // 📄 2,000字制限に収まるよう分割して送る（先頭は defer の編集）。
+      const chunks: string[] = [];
+      let current = "使える話者一覧（ID: キャラクター（スタイル））";
+      for (const line of lines) {
+        if (current.length + line.length + 1 > 1900) {
+          chunks.push(current);
+          current = line;
+        } else {
+          current += `\n${line}`;
+        }
+      }
+      chunks.push(current);
+      await command.editReply({ content: chunks[0] ?? "話者が見つかりませんでした。" });
+      for (const chunk of chunks.slice(1)) {
+        await command.followUp({ content: chunk, flags: MessageFlags.Ephemeral });
+      }
+      execLog(name, guildId || undefined, command.channelId, userId);
+    } catch (error) {
+      await command.editReply({ content: `話者一覧の取得に失敗しました: ${errorMessage(error)}` });
+      execLog(name, guildId || undefined, command.channelId, userId, error);
+    }
+    return;
+  }
+
   await command.reply({
     content: `未実装のコマンドです: ${name}`,
+    flags: MessageFlags.Ephemeral,
+  });
+  execLog(name, guildId || undefined, command.channelId, userId);
+}
+
+// ------------------------------------------
+// ⌨️ オートコンプリート
+// ------------------------------------------
+
+async function handleAutocomplete(
+  service: ReadAloudVoiceService,
+  interaction: AutocompleteInteraction,
+): Promise<void> {
+  const focused = interaction.options.getFocused(true);
+  if (focused.name !== "speaker") {
+    await interaction.respond([]);
+    return;
+  }
+  try {
+    const query = String(focused.value).toLowerCase();
+    const speakers = await service.listSpeakers();
+    const choices = speakers
+      .filter(
+        (speaker) =>
+          !query ||
+          speaker.character.toLowerCase().includes(query) ||
+          speaker.style.toLowerCase().includes(query) ||
+          String(speaker.id) === query,
+      )
+      .slice(0, 25)
+      .map((speaker) => ({
+        name: `${speaker.character}（${speaker.style}）`,
+        value: speaker.id,
+      }));
+    await interaction.respond(choices);
+  } catch {
+    await interaction.respond([]);
+  }
+}
+
+// ------------------------------------------
+// ⚙️ 設定コマンド（/config /guild-config）
+// ------------------------------------------
+
+function hasManageGuild(command: ChatInputCommandInteraction): boolean {
+  return command.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;
+}
+
+function formatSettings(settings: ReadAloudSettings, speakerLabel: string): string {
+  return [
+    `自動読み上げ: ${settings.enabled ? "有効" : "無効"}`,
+    `話者: ${speakerLabel}`,
+    `話速: ${settings.speed}`,
+    `音量: ${settings.volume}`,
+  ].join("\n");
+}
+
+async function handleSettingsCommand(
+  deps: ReadAloudDeps,
+  command: ChatInputCommandInteraction,
+  scope: "guild" | "user",
+): Promise<void> {
+  const { service } = deps;
+  const name = command.commandName;
+  const guildId = command.guildId ?? "";
+  const userId = command.user.id;
+  const sub = command.options.getSubcommand();
+  const scopeLabel = scope === "guild" ? "サーバー" : "あなた";
+
+  if (scope === "guild" && sub !== "show" && !hasManageGuild(command)) {
+    await command.reply({
+      content: "サーバー設定の変更にはサーバー管理権限が必要です。",
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  if (sub === "show") {
+    const settings = service.resolvedSettings(guildId, scope === "user" ? userId : undefined);
+    const label = await service.speakerLabel(settings.speaker_id);
+    await command.reply({
+      content: `${scopeLabel}の現在の読み上げ設定\n${formatSettings(settings, label)}`,
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  if (sub === "reset") {
+    const deleted = service.resetSettings({ scope, guildId, userId, actor: userId });
+    await command.reply({
+      content: deleted
+        ? `${scopeLabel}の読み上げ設定を削除し、既定値に戻しました。`
+        : `${scopeLabel}の読み上げ設定は未保存のため、変更ありません。`,
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  // set: 指定された項目だけを patch にする。
+  const patch: Partial<ReadAloudSettings> = {};
+  const enabled = command.options.getBoolean("enabled");
+  if (enabled !== null) patch.enabled = enabled;
+  const speaker = command.options.getInteger("speaker");
+  if (speaker !== null) patch.speaker_id = speaker;
+  const speed = command.options.getNumber("speed");
+  if (speed !== null) patch.speed = speed;
+  const volume = command.options.getNumber("volume");
+  if (volume !== null) patch.volume = volume;
+  if (Object.keys(patch).length === 0) {
+    await command.reply({
+      content: "変更する項目を1つ以上指定してください。",
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+  try {
+    const next = service.updateSettings({ scope, guildId, userId, actor: userId, patch });
+    const label = await service.speakerLabel(next.speaker_id);
+    await command.reply({
+      content: `${scopeLabel}の読み上げ設定を更新しました。\n${formatSettings(next, label)}`,
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+  } catch (error) {
+    await command.reply({
+      content: `設定の更新に失敗しました: ${errorMessage(error)}`,
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId, error);
+  }
+}
+
+// ------------------------------------------
+// 📖 辞書コマンド（/dictionary）
+// ------------------------------------------
+
+async function handleDictionaryCommand(
+  deps: ReadAloudDeps,
+  command: ChatInputCommandInteraction,
+): Promise<void> {
+  const { service } = deps;
+  const name = command.commandName;
+  const guildId = command.guildId ?? "";
+  const userId = command.user.id;
+  const sub = command.options.getSubcommand();
+  const target = command.options.getString("target") ?? "user";
+  const scope: "guild" | "user" = target === "guild" ? "guild" : "user";
+  const scopeLabel = scope === "guild" ? "サーバー用" : "自分用";
+
+  if (scope === "guild" && sub !== "list" && !hasManageGuild(command)) {
+    await command.reply({
+      content: "サーバー用辞書の変更にはサーバー管理権限が必要です。",
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  if (sub === "list") {
+    const entries = service.listDictionaryEntries({ scope, guildId, userId });
+    if (entries.length === 0) {
+      await command.reply({
+        content: `${scopeLabel}辞書に登録はありません。`,
+        flags: MessageFlags.Ephemeral,
+      });
+    } else {
+      const lines = entries.slice(0, 50).map((entry) => `${entry.word} → ${entry.reading}`);
+      const suffix = entries.length > 50 ? `\n…ほか ${entries.length - 50} 件` : "";
+      await command.reply({
+        content: `${scopeLabel}辞書（${entries.length}件）\n${lines.join("\n")}${suffix}`,
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  const word = command.options.getString("word") ?? "";
+  if (sub === "add") {
+    const reading = command.options.getString("reading") ?? "";
+    try {
+      service.addDictionaryEntry({ scope, guildId, userId, word, reading, actor: userId });
+      await command.reply({
+        content: `${scopeLabel}辞書に登録しました: ${word} → ${reading}`,
+        flags: MessageFlags.Ephemeral,
+      });
+      execLog(name, guildId || undefined, command.channelId, userId);
+    } catch (error) {
+      await command.reply({
+        content: `辞書の登録に失敗しました: ${errorMessage(error)}`,
+        flags: MessageFlags.Ephemeral,
+      });
+      execLog(name, guildId || undefined, command.channelId, userId, error);
+    }
+    return;
+  }
+
+  // remove
+  const removed = service.removeDictionaryEntry({ scope, guildId, userId, word });
+  await command.reply({
+    content: removed
+      ? `${scopeLabel}辞書から削除しました: ${word}`
+      : `${scopeLabel}辞書に「${word}」の登録はありません。`,
     flags: MessageFlags.Ephemeral,
   });
   execLog(name, guildId || undefined, command.channelId, userId);
