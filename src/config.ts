@@ -58,6 +58,11 @@ export interface Config {
   siteNotifyChannelId: string | null;
   // 🕐 サイト通知のポーリング間隔（秒、月結用）
   sitePollSeconds: number;
+  // 🗣️ 文字起こしエンジン（whisper.cpp server 互換）のベース URL
+  // （未設定なら文字起こし無効）
+  sttBaseUrl: string | null;
+  // 🗣️ 文字起こしの言語（whisper の language 指定）
+  sttLanguage: string;
 }
 
 // ------------------------------------------
@@ -145,6 +150,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     siteApiSecret: optional(env, "YANAGI_INTEGRATION_SECRET"),
     siteNotifyChannelId: optional(env, "P1228_TSUYU_NOTIFY_CHANNEL_ID"),
     sitePollSeconds: positiveInt(env, "P1228_TSUYU_POLL_SECONDS", 60),
+    sttBaseUrl: (() => {
+      const raw = optional(env, "P1228_STT_BASE_URL");
+      return raw === null ? null : stripTrailingSlash(raw);
+    })(),
+    sttLanguage: withDefault(env, "P1228_STT_LANGUAGE", "ja"),
   };
 }
 

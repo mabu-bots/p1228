@@ -15,6 +15,10 @@
 export interface ReadAloudSettings {
   // 🔊 読み上げの有効 / 無効
   enabled: boolean;
+  // 🗣️ 文字起こしの有効 / 無効（Guild スコープでのみ使う）
+  transcribe_enabled?: boolean;
+  // 🗣️ 文字起こしの投稿先テキストチャンネル ID（Guild スコープ）
+  transcribe_channel_id?: string | null;
   // 🔊 話速（0.5〜2.0）
   speed: number;
   // 🔊 音量（0.0〜2.0）
@@ -67,6 +71,12 @@ function parsePartialSettings(settingsJson: string): Partial<ReadAloudSettings> 
   }
   if (typeof parsed.speaker_id === "number" && Number.isInteger(parsed.speaker_id)) {
     partial.speaker_id = parsed.speaker_id;
+  }
+  if (typeof parsed.transcribe_enabled === "boolean") {
+    partial.transcribe_enabled = parsed.transcribe_enabled;
+  }
+  if (typeof parsed.transcribe_channel_id === "string" || parsed.transcribe_channel_id === null) {
+    partial.transcribe_channel_id = parsed.transcribe_channel_id;
   }
   return partial;
 }

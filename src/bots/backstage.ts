@@ -1,11 +1,13 @@
 // ==========================================
 // 🎬 裏方（backstage）の起動
 // ==========================================
-// 🎬 メインボットの裏方: イベント自動処理専用の Bot。
-// 入室時の welcome と自動ロール、退室時の goodbye、メッセージ報酬、
-// スティッキー再投稿、VC 自動生成、入退室・VC・メッセージの監査
-// ログを担う。スラッシュコマンドは持たず、登録もしない。
-// 設定は表側（星燈）のコマンドが DB へ書いたものを読んで動く。
+// 🎬 メインボットの裏方: イベント自動処理と、その設定コマンドを
+// 担う Bot。入室時の welcome と自動ロール、退室時の goodbye、
+// メッセージ報酬、スティッキー再投稿、VC 自動生成、入退室・VC・
+// メッセージの監査ログを担う。
+// 設定コマンド（welcome / goodbye / autorole / blacklist / logs /
+// sticky / game-config / vc-auto）は 2026-12-05 のユーザー指示で
+// 星燈（表側）からこの Bot へ移植した。
 // 特権 intent（GUILD_MEMBERS / MESSAGE_CONTENT）はこの Bot が持つ。
 
 import { Client, Events, GatewayIntentBits, Routes } from "discord.js";
@@ -14,6 +16,7 @@ import { openDatabase } from "../db/index.js";
 import { HealthMonitor } from "../health.js";
 import { logger, setLogService } from "../logger.js";
 import { PresenceCycle } from "../presence.js";
+import { BACKSTAGE_COMMANDS } from "../seitou/commands.js";
 import { registerBackstageEvents } from "../seitou/events.js";
 import { StarSettings } from "../seitou/settings.js";
 import { SeitouState } from "../seitou/state.js";
@@ -65,14 +68,16 @@ export async function startBackstageBot(config: Config): Promise<Client> {
 
   client.once(Events.ClientReady, (readyClient) => {
     logger.info("bot_ready", { bot_id: "backstage", user: readyClient.user.tag });
-    // 💬 裏方はコマンドを持たない。過去に誤って登録されていた場合に
-    // 備え、空で登録し直して確実に消しておく。
+    // 💬 裏方へ移植した設定コマンドを登録する（星燈と同じ運用）。
     void (async () => {
       try {
         await readyClient.rest.put(Routes.applicationCommands(readyClient.application.id), {
-          body: [],
+          body: BACKSTAGE_COMMANDS,
         });
-        logger.info("application_commands_synced", { bot_id: "backstage", count: 0 });
+        logger.info("application_commands_synced", {
+          bot_id: "backstage",
+          count: BACKSTAGE_COMMANDS.length,
+        });
       } catch (error) {
         logger.error("command_registration_failed", {
           bot_id: "backstage",

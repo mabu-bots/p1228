@@ -30,7 +30,7 @@ import { moveSticky } from "./sticky.js";
 import { sendLog } from "./log.js";
 import { addGuildRole, sendChannelMessage } from "./discord-ops.js";
 import { cleanupStaleTemps, handleVcAutoVoice } from "./vc-auto.js";
-import { dispatchCommand } from "./dispatcher.js";
+import { dispatchBackstageCommand, dispatchCommand } from "./dispatcher.js";
 import { handleRolePanelButton } from "./admin.js";
 import { handleTicketButton } from "./tickets.js";
 import { SeitouState } from "./state.js";
@@ -57,13 +57,19 @@ function displayNameOf(member: GuildMember | PartialGuildMember): string {
 // 💬 インタラクション
 // ------------------------------------------
 
-async function handleInteraction(deps: SeitouDeps, interaction: Interaction): Promise<void> {
+async function handleInteraction(
+  deps: SeitouDeps,
+  interaction: Interaction,
+  dispatch: typeof dispatchCommand = dispatchCommand,
+): Promise<void> {
   // 📝 オートコンプリートは旧実装どおり空の候補で応答する。
   if (interaction.isAutocomplete()) {
     await interaction.respond([]);
     return;
   }
   if (interaction.isButton()) {
+    // 🎬 裏方はボタンを扱わない（パネルのボタンは星燈の担当）。
+    if (dispatch === dispatchBackstageCommand) return;
     if (await handleTicketButton(deps, interaction)) return;
     if (interaction.customId.startsWith("star-role:")) {
       await handleRolePanelButton(deps, interaction);
@@ -77,7 +83,7 @@ async function handleInteraction(deps: SeitouDeps, interaction: Interaction): Pr
   const command = interaction.commandName;
   const userId = interaction.user.id;
   try {
-    await dispatchCommand(deps, interaction);
+    await dispatch(deps, interaction);
     execLog(command, interaction.guildId ?? undefined, interaction.channelId, userId);
   } catch (error) {
     execLog(command, interaction.guildId ?? undefined, interaction.channelId, userId, error);
@@ -336,9 +342,14 @@ export function registerSeitouEvents(deps: SeitouDeps): void {
 
 // 📨 裏方（backstage）の購読: Guild のスナップショット構築と、
 // メンバー・音声・メッセージ・チャンネルのイベント自動処理。
-// スラッシュコマンドは持たない。
+// 加えて、裏方機能の設定コマンド（移植分）も受ける。
 export function registerBackstageEvents(deps: SeitouDeps): void {
   const { client, state } = deps;
+
+  // 🎬 裏方へ移植した設定コマンドを受ける（2026-12-05 の移植）。
+  client.on(Events.InteractionCreate, (interaction) => {
+    guard("INTERACTION_CREATE", () => handleInteraction(deps, interaction, dispatchBackstageCommand));
+  });
 
   client.on(Events.GuildCreate, (guild) => {
     guard("GUILD_CREATE", () => handleGuildCreate(deps, guild));

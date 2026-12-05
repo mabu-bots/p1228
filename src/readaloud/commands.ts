@@ -1,11 +1,12 @@
 // ==========================================
 // 💬 読み上げ Bot のスラッシュコマンド定義
 // ==========================================
-// 💬 登録用 JSON の正。言ノ葉・紡言で共通の7件。
+// 💬 登録用 JSON の正。言ノ葉・紡言で共通の8件。
 // /join /leave /say は旧実装（workers/src/sync-commands.ts）の定義と、
 // 名前・説明・オプション・チャンネル種別・最大長を一致させてある。
 // /config /guild-config /dictionary /speakers は完備化で追加した
 // 新規コマンド（設定・辞書の編集手段。DESIGN §6-5 の決定）。
+// /transcribe は文字起こし機能（2026-12-05 追加）。
 
 import {
   ChannelType,
@@ -133,6 +134,29 @@ const speakers = new SlashCommandBuilder()
   .setName("speakers")
   .setDescription("使える話者（声）の一覧を表示します");
 
+// ------------------------------------------
+// 🗣️ 文字起こしコマンド
+// ------------------------------------------
+
+const transcribe = new SlashCommandBuilder()
+  .setName("transcribe")
+  .setDescription("ボイスチャンネルの発言を文字起こしします")
+  .addSubcommand((sub) =>
+    sub
+      .setName("start")
+      .setDescription("文字起こしを開始します（サーバー管理権限が必要）")
+      .addChannelOption((option) =>
+        option
+          .setName("channel")
+          .setDescription("投稿先テキストチャンネル（省略時はこのチャンネル）")
+          .addChannelTypes(ChannelType.GuildText),
+      ),
+  )
+  .addSubcommand((sub) =>
+    sub.setName("stop").setDescription("文字起こしを停止します（サーバー管理権限が必要）"),
+  )
+  .addSubcommand((sub) => sub.setName("status").setDescription("文字起こしの状態を表示します"));
+
 // 💬 登録用の JSON 配列（Bot 起動時にまとめて登録する）。
 export const READ_ALOUD_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = [
   join.toJSON(),
@@ -142,4 +166,5 @@ export const READ_ALOUD_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = [
   guildConfig.toJSON(),
   dictionary.toJSON(),
   speakers.toJSON(),
+  transcribe.toJSON(),
 ];

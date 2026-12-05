@@ -173,6 +173,11 @@ async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction):
     return;
   }
 
+  if (name === "transcribe") {
+    await handleTranscribeCommand(deps, command);
+    return;
+  }
+
   if (name === "config" || name === "guild-config") {
     await handleSettingsCommand(deps, command, name === "guild-config" ? "guild" : "user");
     return;
@@ -424,4 +429,76 @@ async function handleDictionaryCommand(
     flags: MessageFlags.Ephemeral,
   });
   execLog(name, guildId || undefined, command.channelId, userId);
+}
+
+// ------------------------------------------
+// 🗣️ 文字起こしコマンド（/transcribe）
+// ------------------------------------------
+
+async function handleTranscribeCommand(
+  deps: ReadAloudDeps,
+  command: ChatInputCommandInteraction,
+): Promise<void> {
+  const { service } = deps;
+  const name = command.commandName;
+  const guildId = command.guildId ?? "";
+  const userId = command.user.id;
+  const sub = command.options.getSubcommand();
+
+  if (sub === "status") {
+    const config = service.transcriptionConfig(guildId);
+    const active = service.transcriptionActive(guildId);
+    await command.reply({
+      content: [
+        `文字起こし設定: ${config.enabled ? "有効" : "無効"}`,
+        `投稿先: ${config.channelId ? `<#${config.channelId}>` : "未設定"}`,
+        `受信状態: ${active ? "発言を受信中" : "停止中（VC未接続または未開始）"}`,
+      ].join("\n"),
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  // 📌 start / stop は声を記録する操作のためサーバー管理権限を必須とする。
+  if (!hasManageGuild(command)) {
+    await command.reply({
+      content: "文字起こしの開始・停止にはサーバー管理権限が必要です。",
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  if (sub === "stop") {
+    service.stopTranscription(guildId, userId);
+    await command.reply({
+      content: "文字起こしを停止しました。",
+      flags: MessageFlags.Ephemeral,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+    return;
+  }
+
+  // start
+  const channel = command.options.getChannel("channel");
+  const textChannelId = channel?.id ?? command.channelId;
+  await command.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    const guild = command.guild;
+    if (!guild) throw new Error("guild_id and channel_id are required");
+    await service.startTranscription({
+      guildId,
+      textChannelId,
+      actor: userId,
+      adapterCreator: guild.voiceAdapterCreator,
+    });
+    await command.editReply({
+      content: `文字起こしを開始しました。発言は <#${textChannelId}> に投稿されます。`,
+    });
+    execLog(name, guildId || undefined, command.channelId, userId);
+  } catch (error) {
+    await command.editReply({ content: `文字起こしを開始できませんでした: ${errorMessage(error)}` });
+    execLog(name, guildId || undefined, command.channelId, userId, error);
+  }
 }

@@ -1,11 +1,11 @@
 // ==========================================
 // 🧪 星燈のコマンド定義のテスト
 // ==========================================
-// 🧪 登録用 JSON が旧定義（18件・サブコマンド25件）と一致することを、
-// 件数と代表オプションで固定する。
+// 🧪 登録用 JSON が分割後の定義（星燈10件＋影縫8件・サブコマンド
+// 25件）と一致することを、件数と代表オプションで固定する。
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SEITOU_COMMANDS } from "../src/seitou/commands.js";
+import { BACKSTAGE_COMMANDS, SEITOU_COMMANDS } from "../src/seitou/commands.js";
 
 interface OptionShape {
   name: string;
@@ -25,32 +25,26 @@ interface CommandShape {
   options?: OptionShape[];
 }
 
-const commands = SEITOU_COMMANDS as unknown as CommandShape[];
+const frontCommands = SEITOU_COMMANDS as unknown as CommandShape[];
+const backstageCommands = BACKSTAGE_COMMANDS as unknown as CommandShape[];
+const commands = [...frontCommands, ...backstageCommands];
 const byName = new Map(commands.map((command) => [command.name, command]));
 
 function subcommands(command: CommandShape): OptionShape[] {
   return (command.options ?? []).filter((option) => option.type === 1);
 }
 
-test("コマンドは18件で、名前と順序が旧定義と一致する", () => {
+test("星燈（表側）は10件で、名前と順序が分割後の定義と一致する", () => {
   assert.deepEqual(
-    commands.map((command) => command.name),
+    frontCommands.map((command) => command.name),
     [
       "ping",
-      "welcome",
-      "goodbye",
-      "autorole",
-      "blacklist",
-      "logs",
-      "sticky",
       "role-panel",
-      "game-config",
       "omikuji",
       "points",
       "lottery",
       "shop",
       "buy",
-      "vc-auto",
       "ticket",
       "tsukigakure",
       "ai",
@@ -58,7 +52,23 @@ test("コマンドは18件で、名前と順序が旧定義と一致する", () 
   );
 });
 
-test("サブコマンドは合計25件", () => {
+test("影縫（裏方）は移植された8件で、名前と順序が定義と一致する", () => {
+  assert.deepEqual(
+    backstageCommands.map((command) => command.name),
+    [
+      "welcome",
+      "goodbye",
+      "autorole",
+      "blacklist",
+      "logs",
+      "sticky",
+      "game-config",
+      "vc-auto",
+    ],
+  );
+});
+
+test("サブコマンドは合計25件（表側9件＋裏方16件）", () => {
   const total = commands.reduce((sum, command) => sum + subcommands(command).length, 0);
   assert.equal(total, 25);
   assert.deepEqual(

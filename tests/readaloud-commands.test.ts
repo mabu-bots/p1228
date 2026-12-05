@@ -23,6 +23,7 @@ test("read-aloud commands match the legacy definitions", () => {
     "guild-config",
     "dictionary",
     "speakers",
+    "transcribe",
   ]);
   const join = commands[0];
   assert.equal(join?.description, "指定したボイスチャンネルに接続します");
@@ -74,4 +75,15 @@ test("completion commands (config / guild-config / dictionary / speakers) are de
   const speakers = commands[6];
   assert.equal(speakers?.name, "speakers");
   assert.deepEqual(speakers?.options ?? [], []);
+
+  const transcribe = commands[7];
+  assert.equal(transcribe?.name, "transcribe");
+  assert.deepEqual(
+    (transcribe?.options ?? []).map((option) => option["name"]),
+    ["start", "stop", "status"],
+  );
+  const startChannel = ((transcribe?.options?.[0]?.["options"] ?? []) as Array<Record<string, unknown>>)[0];
+  assert.equal(startChannel?.["name"], "channel");
+  assert.equal(startChannel?.["required"], false);
+  assert.deepEqual(startChannel?.["channel_types"], [0]);
 });

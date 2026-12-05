@@ -17,6 +17,7 @@ import { READ_ALOUD_COMMANDS } from "../readaloud/commands.js";
 import { AudioCache, AudioSynthesizer, VoicevoxEngine } from "../readaloud/engine.js";
 import { registerReadAloudEvents } from "../readaloud/events.js";
 import { ReadAloudVoiceService } from "../readaloud/service.js";
+import { VoiceTranscriber, WhisperSttEngine } from "../readaloud/transcribe.js";
 
 // 🔊 読み上げ Bot の識別子（a / b のどちらか）。
 export type ReadAloudBotId = Extract<BotId, "read_aloud_a" | "read_aloud_b">;
@@ -42,7 +43,26 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
       GatewayIntentBits.MessageContent,
     ],
   });
-  const service = new ReadAloudVoiceService({ botId, store, synthesizer });
+  // 🗣️ 文字起こし: STT エンジンの URL が設定されている場合だけ
+  // 有効化する。投稿と表示名の解決はこの Bot のクライアントで行う。
+  const transcriber = config.sttBaseUrl
+    ? new VoiceTranscriber({
+        botId,
+        engine: new WhisperSttEngine({ baseUrl: config.sttBaseUrl, language: config.sttLanguage }),
+        displayName: (guildId, userId) => {
+          const guild = client.guilds.cache.get(guildId);
+          return guild?.members.cache.get(userId)?.displayName ?? null;
+        },
+        isBotUser: (_guildId, userId) => userId === client.user?.id,
+        post: async (_guildId, channelId, content) => {
+          const channel = await client.channels.fetch(channelId);
+          if (channel?.isTextBased() && "send" in channel) {
+            await channel.send({ content, allowedMentions: { parse: [] } });
+          }
+        },
+      })
+    : null;
+  const service = new ReadAloudVoiceService({ botId, store, synthesizer, transcriber });
   registerReadAloudEvents({ botId, client, service });
 
   // 🎮 プレゼンス・サイクル（DESIGN §3.2。星燈と同じ共有モジュール）

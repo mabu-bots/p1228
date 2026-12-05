@@ -19,7 +19,7 @@ function makeService(): ReadAloudVoiceService {
       { id: 1, character: "ずんだもん", style: "あまあま" },
     ],
   } as unknown as AudioSynthesizer;
-  return new ReadAloudVoiceService({ botId: "read_aloud_a", store, synthesizer });
+  return new ReadAloudVoiceService({ botId: "read_aloud_a", store, synthesizer, transcriber: null });
 }
 
 test("settings default to disabled with speaker 1", () => {

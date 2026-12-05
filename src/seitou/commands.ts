@@ -398,33 +398,51 @@ const ai = new SlashCommandBuilder()
 const ping = new SlashCommandBuilder().setName("ping").setDescription("星燈の応答状態を確認します");
 
 // ------------------------------------------
-// 💬 登録用 JSON（/ping ＋ 星燈固有 17件）
+// 💬 登録用 JSON（表側＝星燈 10件／裏方＝影縫 8件）
 // ------------------------------------------
+// 📌 2026-12-05 のユーザー指示で、裏方機能（welcome 等のイベント
+// 自動処理）の設定コマンドは裏方 Bot「影縫」へ移植した。星燈には
+// 利用者が触るコマンドだけを残す。
 
 // 📌 addSubcommand / addXxxOption の連鎖で各ビルダーの型は絞り込まれる
 // ため、登録に必要な toJSON だけを持つ型として束ねる。
-const builders: { toJSON(): RESTPostAPIApplicationCommandsJSONBody }[] = [
+type CommandBuilder = { toJSON(): RESTPostAPIApplicationCommandsJSONBody };
+
+const frontBuilders: CommandBuilder[] = [
   ping,
+  rolePanel,
+  omikuji,
+  points,
+  lottery,
+  shop,
+  buy,
+  ticket,
+  tsukigakure,
+  ai,
+];
+
+const backstageBuilders: CommandBuilder[] = [
   welcome,
   goodbye,
   autorole,
   blacklist,
   logs,
   sticky,
-  rolePanel,
   gameConfig,
-  omikuji,
-  points,
-  lottery,
-  shop,
-  buy,
   vcAuto,
-  ticket,
-  tsukigakure,
-  ai,
 ];
 
-// 💬 Bot 起動時にまとめて登録するコマンド定義一式。
-export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = builders.map((builder) =>
+// 💬 星燈（表側）が登録するコマンド定義一式。
+export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = frontBuilders.map((builder) =>
   builder.toJSON(),
+);
+
+// 💬 影縫（裏方）が登録するコマンド定義一式。
+export const BACKSTAGE_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = backstageBuilders.map(
+  (builder) => builder.toJSON(),
+);
+
+// 🎬 裏方へ移植したコマンド名（表側の振り分けで案内に使う）。
+export const BACKSTAGE_COMMAND_NAMES: readonly string[] = backstageBuilders.map(
+  (builder) => builder.toJSON().name,
 );

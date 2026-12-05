@@ -404,3 +404,32 @@ GitHub Release）に合わせ、v0.1.0 から振り直す。
 再起動と相まってクラッシュループになり得る（aegis-bot での
 知見）。未設定の Bot は明確に表示してスキップし、起動できる
 Bot が無ければプロセスは正常終了する。
+
+### 2026-12-05: 裏方コマンドを影縫へ移植し、読み上げに文字起こしを追加する
+
+- ユーザーの指示（「裏方コマンドは裏方ボットへ移植」「読み上げ系は
+  文字起こし機能も搭載して完成」）。裏方機能の設定コマンド8件
+  （welcome / goodbye / autorole / blacklist / logs / sticky /
+  game-config / vc-auto）を星燈から影縫へ移した。星燈は利用者が
+  触る10件（ping / role-panel / omikuji / points / lottery /
+  shop / buy / ticket / tsukigakure / ai）だけを登録する。
+  role-panel のボタン処理は従来どおり星燈が担う。
+  振り分けは dispatcher.ts の dispatchBackstageCommand が担い、
+  全コマンドにサーバー管理権限を要求する。星燈側に誤って届いた
+  場合は影縫への案内を返す。
+- 読み上げ Bot（言ノ葉・紡言）に /transcribe（start / stop /
+  status）を追加し、8コマンドとした。VC の発言を発言者ごとに
+  受信し、無音1.2秒で区切って STT エンジンへ送り、結果を
+  指定テキストチャンネルへ「🗣️ 名前: 本文」で投稿する。
+  STT は whisper.cpp server 互換 API（POST /inference）を
+  P1228_STT_BASE_URL で指す。未設定なら開始時にその旨を返す。
+  音声整形（48kHz ステレオ→16kHz モノラル、WAV化）は
+  src/readaloud/transcribe.ts の純粋関数とし、単体テストで固定
+  した（テスト 130 → 136 件）。
+- 受信には selfDeaf=false の接続が要るため、文字起こし有効な
+  Guild では /join 時から受信可能な形で接続し、開始時に受信
+  不可の接続でつながっていた場合は同じチャンネルへ接続し直す。
+  設定（有効／投稿先）は Guild スコープの読み上げ設定 JSON に
+  transcribe_enabled / transcribe_channel_id として保存する。
+- 実音声の受信は従来の再生と同様に実地未検証。サーバー側の
+  反映と whisper.cpp server の常駐化はデプロイ時の作業とする。

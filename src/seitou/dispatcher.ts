@@ -7,6 +7,7 @@
 
 import { MessageFlags, type ChatInputCommandInteraction } from "discord.js";
 import type { SeitouDeps } from "./deps.js";
+import { BACKSTAGE_COMMAND_NAMES } from "./commands.js";
 import { hasServerAdminPermission, isAdminCommand } from "./shared.js";
 import { handleAdminCommand } from "./admin.js";
 import { handlePointsCommand } from "./points.js";
@@ -25,6 +26,13 @@ export async function dispatchCommand(
     return;
   }
   const commandName = interaction.commandName;
+
+  // 🎬 裏方へ移植したコマンドは影縫で実行するよう案内する
+  // （星燈は登録自体をやめているため通常は届かない）。
+  if (BACKSTAGE_COMMAND_NAMES.includes(commandName)) {
+    await replyEphemeral(interaction, "このコマンドは裏方Bot「影縫」に移りました。影縫で実行してください。");
+    return;
+  }
 
   // 🟢 /ping（グループ f）: 応答状態確認。管理権限チェックの対象外。
   if (commandName === "ping") {
@@ -55,6 +63,45 @@ export async function dispatchCommand(
   if (await handleVcAutoCommand(deps, interaction)) return;
   if (await handleTicketCommand(deps, interaction)) return;
   if (await handleAiCommand(deps, interaction)) return;
+
+  await replyEphemeral(interaction, "このコマンドには対応していません。");
+}
+
+// ------------------------------------------
+// 🎬 裏方（影縫）のコマンド振り分け
+// ------------------------------------------
+
+// 🎬 裏方機能の設定コマンドだけを受け付ける。対象は welcome /
+// goodbye / autorole / blacklist / logs / sticky（admin.ts）、
+// game-config（points.ts）、vc-auto（vc-auto.ts）。いずれも
+// 管理コマンドのため、サーバー管理権限が必須。
+export async function dispatchBackstageCommand(
+  deps: SeitouDeps,
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  if (!interaction.inGuild() || !interaction.guildId) {
+    await replyEphemeral(interaction, "このコマンドはサーバー内で使用してください。");
+    return;
+  }
+  const commandName = interaction.commandName;
+  if (!BACKSTAGE_COMMAND_NAMES.includes(commandName)) {
+    await replyEphemeral(interaction, "このコマンドには対応していません。");
+    return;
+  }
+  if (!hasServerAdminPermission(interaction.memberPermissions?.bitfield)) {
+    await replyEphemeral(interaction, "この操作には「サーバー管理」権限が必要です。");
+    return;
+  }
+  // 🎭 role-panel は表側（星燈）の担当。admin.ts は role-panel も
+  // 処理してしまうため、裏方では対象を明示的に絞る。
+  if (
+    ["welcome", "goodbye", "autorole", "blacklist", "logs", "sticky"].includes(commandName) &&
+    (await handleAdminCommand(deps, interaction))
+  ) {
+    return;
+  }
+  if (commandName === "game-config" && (await handlePointsCommand(deps, interaction))) return;
+  if (commandName === "vc-auto" && (await handleVcAutoCommand(deps, interaction))) return;
 
   await replyEphemeral(interaction, "このコマンドには対応していません。");
 }

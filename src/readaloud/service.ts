@@ -32,6 +32,7 @@ import { applyDictionary, resolveDictionary } from "./dictionary.js";
 import type { AudioSynthesizer, SpeakerStyle } from "./engine.js";
 import { SpeechQueue, type SpeechQueueItem } from "./queue.js";
 import { resolveReadAloudSettings, type ReadAloudSettings } from "./settings.js";
+import type { VoiceTranscriber } from "./transcribe.js";
 
 // ------------------------------------------
 // 🧩 セッションと依存
@@ -46,6 +47,8 @@ interface GuildVoiceSession {
   channelId: string;
   // 📥 この Guild の読み上げキュー
   queue: SpeechQueue;
+  // 🗣️ 音声受信が可能な接続か（selfDeaf=false で接続したか）
+  receiveAudio: boolean;
 }
 
 export interface ReadAloudServiceDeps {
@@ -55,6 +58,8 @@ export interface ReadAloudServiceDeps {
   store: Store;
   // 🎙️ キャッシュつき合成
   synthesizer: AudioSynthesizer;
+  // 🗣️ 文字起こし（エンジン未設定なら null）
+  transcriber: VoiceTranscriber | null;
 }
 
 // 🔢 /say の本文上限はコマンド定義側（1,000字）で担保するが、
@@ -181,14 +186,18 @@ export class ReadAloudVoiceService {
     guildId: string,
     channelId: string,
     adapterCreator: DiscordGatewayAdapterCreator,
+    options?: { receiveAudio?: boolean },
   ): Promise<void> {
     if (!guildId || !channelId) throw new Error("guild_id and channel_id are required");
     await this.leave(guildId);
+    // 🗣️ 文字起こしが有効な Guild では、最初から受信可能な形で
+    // 接続する（selfDeaf=true では音声を受信できないため）。
+    const receiveAudio = options?.receiveAudio ?? this.transcriptionConfig(guildId).enabled;
     const connection = joinVoiceChannel({
       guildId,
       channelId,
       adapterCreator,
-      selfDeaf: true,
+      selfDeaf: !receiveAudio,
       selfMute: false,
       // 🔐 @discordjs/voice の DAVE 暗号化は既定で有効。無効にしないこと。
     });
@@ -198,6 +207,7 @@ export class ReadAloudVoiceService {
       connection,
       player,
       channelId,
+      receiveAudio,
       queue: new SpeechQueue({
         processItem: (item) => this.playItem(guildId, session, item),
         onItemError: (error) =>
@@ -215,6 +225,7 @@ export class ReadAloudVoiceService {
     connection.on("stateChange", (_oldState, newState) => {
       if (newState.status === VoiceConnectionStatus.Destroyed) {
         if (this.sessions.get(guildId) === session) this.sessions.delete(guildId);
+        this.deps.transcriber?.stop(guildId);
         logger.info("voice_connection_destroyed", { bot_id: this.deps.botId, guild_id: guildId });
       }
     });
@@ -250,6 +261,11 @@ export class ReadAloudVoiceService {
           guild_id: guildId,
           channel_id: channelId,
         });
+        // 🗣️ 文字起こしが有効な Guild では接続のたびに受信を再開する。
+        const transcription = this.transcriptionConfig(guildId);
+        if (transcription.enabled && transcription.channelId && session.receiveAudio) {
+          this.deps.transcriber?.start(guildId, connection, transcription.channelId);
+        }
       })
       .catch((error: unknown) => {
         logger.error("voice_connection_timeout", {
@@ -268,6 +284,7 @@ export class ReadAloudVoiceService {
   async leave(guildId: string): Promise<void> {
     const session = this.sessions.get(guildId);
     if (!session) return;
+    this.deps.transcriber?.stop(guildId);
     this.sessions.delete(guildId);
     session.queue.clear();
     session.player.stop(true);
@@ -328,6 +345,67 @@ export class ReadAloudVoiceService {
     const snapshot = resolveReadAloudSettings(this.deps.store, guildId, userId);
     if (!snapshot.settings.enabled) return;
     await this.speak(guildId, text, userId);
+  }
+
+  // ------------------------------------------
+  // 🗣️ 文字起こし
+  // ------------------------------------------
+
+  // 🗣️ Guild スコープに保存された文字起こし設定を返す。
+  transcriptionConfig(guildId: string): { enabled: boolean; channelId: string | null } {
+    const settings = resolveReadAloudSettings(this.deps.store, guildId).settings;
+    return {
+      enabled: settings.transcribe_enabled === true,
+      channelId: settings.transcribe_channel_id ?? null,
+    };
+  }
+
+  // 🗣️ 文字起こしを開始する。未接続なら呼び出し側で接続してから
+  // 呼ぶ前提。受信不可の接続（selfDeaf）で接続中なら、同じ
+  // チャンネルへ受信可能な形で接続し直す。
+  async startTranscription(args: {
+    guildId: string;
+    textChannelId: string;
+    actor: string;
+    adapterCreator: DiscordGatewayAdapterCreator;
+  }): Promise<void> {
+    if (!this.deps.transcriber) {
+      throw new Error("文字起こしエンジンが未設定です（P1228_STT_BASE_URL を設定してください）");
+    }
+    const session = this.sessions.get(args.guildId);
+    if (!session) {
+      throw new Error("BOT is not connected to a voice channel. Use /join first.");
+    }
+    this.updateSettings({
+      scope: "guild",
+      guildId: args.guildId,
+      userId: args.actor,
+      actor: args.actor,
+      patch: { transcribe_enabled: true, transcribe_channel_id: args.textChannelId },
+    });
+    if (!session.receiveAudio) {
+      await this.join(args.guildId, session.channelId, args.adapterCreator, { receiveAudio: true });
+      // 📌 join 側の Ready ハンドラが設定を見て受信を開始する。
+      return;
+    }
+    this.deps.transcriber.start(args.guildId, session.connection, args.textChannelId);
+  }
+
+  // 🗣️ 文字起こしを停止する（設定も無効化する）。
+  stopTranscription(guildId: string, actor: string): void {
+    this.deps.transcriber?.stop(guildId);
+    this.updateSettings({
+      scope: "guild",
+      guildId,
+      userId: actor,
+      actor,
+      patch: { transcribe_enabled: false },
+    });
+  }
+
+  // 🗣️ 現在の文字起こし状態（コマンドの status 表示用）。
+  transcriptionActive(guildId: string): boolean {
+    return this.deps.transcriber?.isActive(guildId) ?? false;
   }
 
   // ------------------------------------------
