@@ -35,6 +35,13 @@ Releases are cut from `main`: bump the version, tag `vX.Y.Z`, and publish
 a GitHub Release with notes only (no binaries are attached), unless the
 project documents otherwise.
 
+## Code style
+
+- Format TypeScript sources with Prettier (`.prettierrc.json`):
+  run `npm run format` before opening a pull request.
+- Comments are plain text only — do not use emoji in comments.
+  (Emoji inside string literals shown to users are fine.)
+
 ## Notes
 
 - Never commit secrets. Configuration goes in `.env` (see `.env.example`

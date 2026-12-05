@@ -6,11 +6,7 @@
 // そのまま移したもの。
 
 import type { DbContext } from "./context.js";
-import type {
-  GuildFeatureSettingRow,
-  GuildUserBlacklistRow,
-  StickyMessageRow,
-} from "./rows.js";
+import type { GuildFeatureSettingRow, GuildUserBlacklistRow, StickyMessageRow } from "./rows.js";
 
 // ------------------------------------------
 // ギルド機能設定
@@ -20,9 +16,7 @@ import type {
 // （旧 GetGuildFeatureSettings 相当）。
 export function getGuildFeatureSettings(ctx: DbContext, guildId: string): Map<string, string> {
   const rows = ctx.db
-    .prepare(
-      "SELECT setting_key, setting_json FROM guild_feature_settings WHERE guild_id = ?",
-    )
+    .prepare("SELECT setting_key, setting_json FROM guild_feature_settings WHERE guild_id = ?")
     .all(guildId) as Pick<GuildFeatureSettingRow, "setting_key" | "setting_json">[];
   return new Map(rows.map((row) => [row.setting_key, row.setting_json]));
 }
@@ -157,8 +151,7 @@ export function getStickyMessage(
       "SELECT guild_id, channel_id, message_id, content FROM sticky_messages WHERE guild_id = ? AND channel_id = ?",
     )
     .get(guildId, channelId) as
-    | Pick<StickyMessageRow, "guild_id" | "channel_id" | "message_id" | "content">
-    | undefined;
+    Pick<StickyMessageRow, "guild_id" | "channel_id" | "message_id" | "content"> | undefined;
   if (row === undefined) return null;
   return {
     guildId: row.guild_id,

@@ -5,7 +5,11 @@
 // 解決の優先順位を固定する。
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatAutoRoleSettings, normalizeAutoRole, resolveAutoRoleId } from "../src/seitou/autorole.js";
+import {
+  formatAutoRoleSettings,
+  normalizeAutoRole,
+  resolveAutoRoleId,
+} from "../src/seitou/autorole.js";
 import { resolveVoiceLogChannel, voiceLogSettingKey } from "../src/seitou/voice-log.js";
 import type { StarSettingsMap } from "../src/seitou/settings.js";
 
@@ -24,7 +28,9 @@ test("normalizeAutoRole: 旧形式 role_id はユーザー用へ読み替える"
     bot_role_id: "r-b",
   });
   // 新形式があれば旧形式より優先する。
-  assert.deepEqual(normalizeAutoRole({ user_role_id: "r-u", role_id: "r-old" }), { user_role_id: "r-u" });
+  assert.deepEqual(normalizeAutoRole({ user_role_id: "r-u", role_id: "r-old" }), {
+    user_role_id: "r-u",
+  });
   assert.deepEqual(normalizeAutoRole(null), {});
   assert.deepEqual(normalizeAutoRole(undefined), {});
 });

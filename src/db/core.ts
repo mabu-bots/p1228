@@ -41,8 +41,7 @@ export function upsertBot(
 // Bot を1件取得する（無ければ null）。
 export function getBot(ctx: DbContext, botId: string): BotRow | null {
   return (
-    (ctx.db.prepare("SELECT * FROM bots WHERE bot_id = ?").get(botId) as BotRow | undefined) ??
-    null
+    (ctx.db.prepare("SELECT * FROM bots WHERE bot_id = ?").get(botId) as BotRow | undefined) ?? null
   );
 }
 
@@ -73,9 +72,8 @@ export function upsertGuild(ctx: DbContext, guild: { guildId: string; name: stri
 // ギルドを1件取得する（無ければ null）。
 export function getGuild(ctx: DbContext, guildId: string): GuildRow | null {
   return (
-    (ctx.db
-      .prepare("SELECT * FROM guilds WHERE guild_id = ?")
-      .get(guildId) as GuildRow | undefined) ?? null
+    (ctx.db.prepare("SELECT * FROM guilds WHERE guild_id = ?").get(guildId) as
+      GuildRow | undefined) ?? null
   );
 }
 
@@ -114,9 +112,8 @@ export function listUsers(ctx: DbContext): UserRow[] {
 // ギルド設定を取得する（無ければ null）。settings_json は文字列のまま返す。
 export function getGuildSettings(ctx: DbContext, guildId: string): GuildSettingsRow | null {
   return (
-    (ctx.db
-      .prepare("SELECT * FROM guild_settings WHERE guild_id = ?")
-      .get(guildId) as GuildSettingsRow | undefined) ?? null
+    (ctx.db.prepare("SELECT * FROM guild_settings WHERE guild_id = ?").get(guildId) as
+      GuildSettingsRow | undefined) ?? null
   );
 }
 
@@ -137,9 +134,8 @@ export function putGuildSettings(ctx: DbContext, guildId: string, settingsJson: 
 // ユーザー設定を取得する（無ければ null）。
 export function getUserSettings(ctx: DbContext, userId: string): UserSettingsRow | null {
   return (
-    (ctx.db
-      .prepare("SELECT * FROM user_settings WHERE user_id = ?")
-      .get(userId) as UserSettingsRow | undefined) ?? null
+    (ctx.db.prepare("SELECT * FROM user_settings WHERE user_id = ?").get(userId) as
+      UserSettingsRow | undefined) ?? null
   );
 }
 
@@ -167,9 +163,8 @@ export function getAudioEngineSettings(
   engineId: string,
 ): AudioEngineSettingsRow | null {
   return (
-    (ctx.db
-      .prepare("SELECT * FROM audio_engine_settings WHERE engine_id = ?")
-      .get(engineId) as AudioEngineSettingsRow | undefined) ?? null
+    (ctx.db.prepare("SELECT * FROM audio_engine_settings WHERE engine_id = ?").get(engineId) as
+      AudioEngineSettingsRow | undefined) ?? null
   );
 }
 

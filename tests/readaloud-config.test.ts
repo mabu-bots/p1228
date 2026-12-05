@@ -19,7 +19,12 @@ function makeService(): ReadAloudVoiceService {
       { id: 1, character: "ずんだもん", style: "あまあま" },
     ],
   } as unknown as AudioSynthesizer;
-  return new ReadAloudVoiceService({ botId: "read_aloud_a", store, synthesizer, transcriber: null });
+  return new ReadAloudVoiceService({
+    botId: "read_aloud_a",
+    store,
+    synthesizer,
+    transcriber: null,
+  });
 }
 
 test("settings default to disabled with speaker 1", () => {
@@ -76,7 +81,10 @@ test("invalid speed is rejected by the DB layer", () => {
 
 test("reset removes the scope settings and reports whether a row existed", () => {
   const service = makeService();
-  assert.equal(service.resetSettings({ scope: "user", guildId: "g1", userId: "u1", actor: "u1" }), false);
+  assert.equal(
+    service.resetSettings({ scope: "user", guildId: "g1", userId: "u1", actor: "u1" }),
+    false,
+  );
   service.updateSettings({
     scope: "user",
     guildId: "g1",
@@ -84,24 +92,51 @@ test("reset removes the scope settings and reports whether a row existed", () =>
     actor: "u1",
     patch: { enabled: true },
   });
-  assert.equal(service.resetSettings({ scope: "user", guildId: "g1", userId: "u1", actor: "u1" }), true);
+  assert.equal(
+    service.resetSettings({ scope: "user", guildId: "g1", userId: "u1", actor: "u1" }),
+    true,
+  );
   assert.equal(service.resolvedSettings("g1", "u1").enabled, false);
 });
 
 test("dictionary add, list and remove round-trip per scope", () => {
   const service = makeService();
-  service.addDictionaryEntry({ scope: "user", guildId: "g1", userId: "u1", word: "星燈", reading: "あかり", actor: "u1" });
-  service.addDictionaryEntry({ scope: "guild", guildId: "g1", userId: "u1", word: "言ノ葉", reading: "ことのは", actor: "u1" });
+  service.addDictionaryEntry({
+    scope: "user",
+    guildId: "g1",
+    userId: "u1",
+    word: "星燈",
+    reading: "あかり",
+    actor: "u1",
+  });
+  service.addDictionaryEntry({
+    scope: "guild",
+    guildId: "g1",
+    userId: "u1",
+    word: "言ノ葉",
+    reading: "ことのは",
+    actor: "u1",
+  });
   assert.deepEqual(
-    service.listDictionaryEntries({ scope: "user", guildId: "g1", userId: "u1" }).map((e) => e.word),
+    service
+      .listDictionaryEntries({ scope: "user", guildId: "g1", userId: "u1" })
+      .map((e) => e.word),
     ["星燈"],
   );
   assert.deepEqual(
-    service.listDictionaryEntries({ scope: "guild", guildId: "g1", userId: "u1" }).map((e) => e.word),
+    service
+      .listDictionaryEntries({ scope: "guild", guildId: "g1", userId: "u1" })
+      .map((e) => e.word),
     ["言ノ葉"],
   );
-  assert.equal(service.removeDictionaryEntry({ scope: "user", guildId: "g1", userId: "u1", word: "星燈" }), true);
-  assert.equal(service.removeDictionaryEntry({ scope: "user", guildId: "g1", userId: "u1", word: "星燈" }), false);
+  assert.equal(
+    service.removeDictionaryEntry({ scope: "user", guildId: "g1", userId: "u1", word: "星燈" }),
+    true,
+  );
+  assert.equal(
+    service.removeDictionaryEntry({ scope: "user", guildId: "g1", userId: "u1", word: "星燈" }),
+    false,
+  );
 });
 
 test("speaker label resolves names and falls back to the id", async () => {

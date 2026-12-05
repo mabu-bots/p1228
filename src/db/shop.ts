@@ -95,9 +95,7 @@ export function getInventoryItem(
 ): UserInventoryRow | null {
   return (
     (ctx.db
-      .prepare(
-        "SELECT * FROM user_inventory WHERE guild_id = ? AND user_id = ? AND item_id = ?",
-      )
+      .prepare("SELECT * FROM user_inventory WHERE guild_id = ? AND user_id = ? AND item_id = ?")
       .get(guildId, userId, itemId) as UserInventoryRow | undefined) ?? null
   );
 }
@@ -162,7 +160,12 @@ export function buyShopItem(
     }
     const row = getShopItem(ctx, guildId, itemId);
     if (row === null) throw new Error("shop item not found");
-    const item: ShopItem = { itemId: row.item_id, name: row.name, price: row.price, roleId: row.role_id };
+    const item: ShopItem = {
+      itemId: row.item_id,
+      name: row.name,
+      price: row.price,
+      roleId: row.role_id,
+    };
 
     // ポイントを稼いだことがないユーザーには口座行がまだ無い。
     // 残高0として扱い、下の価格検査が「ポイント不足」を返すようにする。

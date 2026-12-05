@@ -7,7 +7,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDatabase, type Store } from "../src/db/index.js";
 import { StarSettings } from "../src/seitou/settings.js";
-import { formatGameConfigSummary, gameConfigOf, resolveGameConfig, GAME_DEFAULTS } from "../src/seitou/game.js";
+import {
+  formatGameConfigSummary,
+  gameConfigOf,
+  resolveGameConfig,
+  GAME_DEFAULTS,
+} from "../src/seitou/game.js";
 
 // ------------------------------------------
 // ゲーム設定
@@ -16,7 +21,11 @@ import { formatGameConfigSummary, gameConfigOf, resolveGameConfig, GAME_DEFAULTS
 test("resolveGameConfig: 未保存なら初期値、保存分だけ上書きする", () => {
   assert.deepEqual(resolveGameConfig(null), GAME_DEFAULTS);
   assert.deepEqual(resolveGameConfig(undefined), GAME_DEFAULTS);
-  const merged = resolveGameConfig({ lottery_cost: 30, lottery_chance: 5, points_per_message: "x" });
+  const merged = resolveGameConfig({
+    lottery_cost: 30,
+    lottery_chance: 5,
+    points_per_message: "x",
+  });
   assert.equal(merged.lottery_cost, 30);
   assert.equal(merged.lottery_chance, 5);
   // 数値でない値は初期値のまま。
@@ -47,7 +56,10 @@ test("gameConfigOf: StarSettings 経由の往復", () => {
 // ポイントの流れ（固定時計）
 // ------------------------------------------
 
-function openStore(randomValue: { value: number }): { store: Store; advanceMs: (ms: number) => void } {
+function openStore(randomValue: { value: number }): {
+  store: Store;
+  advanceMs: (ms: number) => void;
+} {
   let current = new Date("2026-11-28T12:00:00.000Z");
   let idCounter = 0;
   const store = openDatabase({
@@ -156,11 +168,21 @@ test("購入: 残高不足は例外、購入後は pending → 完了で確定�
       cooldownSeconds: 0,
       dailyLimit: 50,
     });
-    const bought = store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-a", eventId: "b1" });
+    const bought = store.buyShopItem({
+      guildId: "g1",
+      userId: "u1",
+      itemId: "role-a",
+      eventId: "b1",
+    });
     assert.equal(bought.rolePending, true);
     assert.equal(bought.points.balance, 20);
     // pending の再実行は再課金なしで再試行を返す。
-    const retry = store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-a", eventId: "b2" });
+    const retry = store.buyShopItem({
+      guildId: "g1",
+      userId: "u1",
+      itemId: "role-a",
+      eventId: "b2",
+    });
     assert.equal(retry.rolePending, true);
     assert.equal(retry.points.balance, 20);
     store.completeShopRoleGrant("g1", "u1", "role-a");

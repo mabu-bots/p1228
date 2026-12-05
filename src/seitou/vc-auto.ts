@@ -10,7 +10,12 @@ import { logger } from "../logger.js";
 import type { SeitouDeps } from "./deps.js";
 import { getSetting, type StarSettingsMap } from "./settings.js";
 import { errorMessage } from "./shared.js";
-import { createGuildChannel, deleteGuildChannel, isNotFoundError, moveGuildMember } from "./discord-ops.js";
+import {
+  createGuildChannel,
+  deleteGuildChannel,
+  isNotFoundError,
+  moveGuildMember,
+} from "./discord-ops.js";
 import { replyEphemeral } from "./reply.js";
 
 // ------------------------------------------
@@ -77,7 +82,9 @@ export async function handleVcAutoCommand(
   } else {
     const temps = tempsOf(settings);
     const lobbyText = lobbies.length
-      ? lobbies.map((entry) => `<#${entry.lobby_id}> → カテゴリー <#${entry.category_id}>`).join("\n")
+      ? lobbies
+          .map((entry) => `<#${entry.lobby_id}> → カテゴリー <#${entry.category_id}>`)
+          .join("\n")
       : "なし";
     const tempText = temps.length
       ? temps.map((entry) => `<#${entry.channel_id}>（<@${entry.owner_id}>）`).join("\n")
@@ -106,7 +113,11 @@ async function deleteVcAutoTemp(
     return temps.filter((entry) => entry.channel_id !== channelId);
   } catch (error) {
     if (isNotFoundError(error)) return temps.filter((entry) => entry.channel_id !== channelId);
-    logger.error("vcauto_delete_failed", { guild_id: guildId, channel_id: channelId, error: errorMessage(error) });
+    logger.error("vcauto_delete_failed", {
+      guild_id: guildId,
+      channel_id: channelId,
+      error: errorMessage(error),
+    });
     return temps;
   }
 }
@@ -130,7 +141,10 @@ async function sweepVcAutoTemps(
     const remaining = await deleteVcAutoTemp(deps, guildId, result, temp.channel_id);
     if (remaining !== result) {
       result = remaining;
-      logger.info("vcauto_stale_channel_deleted", { guild_id: guildId, channel_id: temp.channel_id });
+      logger.info("vcauto_stale_channel_deleted", {
+        guild_id: guildId,
+        channel_id: temp.channel_id,
+      });
     }
   }
   return result;
@@ -170,7 +184,11 @@ export async function handleVcAutoVoice(
         deps.settings.set(guildId, "vcauto.temps", temps);
         try {
           await moveGuildMember(deps.client, guildId, userId, created.id);
-          logger.info("vcauto_channel_created", { guild_id: guildId, user_id: userId, channel_id: created.id });
+          logger.info("vcauto_channel_created", {
+            guild_id: guildId,
+            user_id: userId,
+            channel_id: created.id,
+          });
         } catch (moveError) {
           // 作成はできたが移動できなかった場合は、その場で削除して
           // 回収する。削除もできなければ記録を残し、次回の掃除
@@ -185,7 +203,11 @@ export async function handleVcAutoVoice(
           if (remaining !== temps) {
             temps = remaining;
             tempsDirty = true;
-            logger.info("vcauto_orphan_channel_deleted", { guild_id: guildId, user_id: userId, channel_id: createdId });
+            logger.info("vcauto_orphan_channel_deleted", {
+              guild_id: guildId,
+              user_id: userId,
+              channel_id: createdId,
+            });
           }
         }
       } catch (error) {
@@ -208,7 +230,11 @@ export async function handleVcAutoVoice(
   }
 
   // 一時VCが空になったら削除する（退出・移動の両方を対象にする）。
-  if (oldChannel && oldChannel !== newChannel && temps.some((entry) => entry.channel_id === oldChannel)) {
+  if (
+    oldChannel &&
+    oldChannel !== newChannel &&
+    temps.some((entry) => entry.channel_id === oldChannel)
+  ) {
     if (deps.state.countOccupants(guildId, oldChannel) === 0) {
       const remaining = await deleteVcAutoTemp(deps, guildId, temps, oldChannel);
       if (remaining !== temps) {
@@ -249,7 +275,10 @@ export async function cleanupStaleTemps(deps: SeitouDeps, guildId: string): Prom
       }
       try {
         await deleteGuildChannel(deps.client, temp.channel_id);
-        logger.info("vcauto_stale_channel_deleted", { guild_id: guildId, channel_id: temp.channel_id });
+        logger.info("vcauto_stale_channel_deleted", {
+          guild_id: guildId,
+          channel_id: temp.channel_id,
+        });
       } catch (error) {
         // 既に削除済みなら掃除完了として扱い、それ以外は次回に再試行する。
         if (isNotFoundError(error)) continue;

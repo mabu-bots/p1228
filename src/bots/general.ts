@@ -69,9 +69,15 @@ export async function startGeneralBot(config: Config): Promise<Client> {
         await readyClient.rest.put(Routes.applicationCommands(readyClient.application.id), {
           body: SEITOU_COMMANDS,
         });
-        logger.info("application_commands_synced", { bot_id: "general", count: SEITOU_COMMANDS.length });
+        logger.info("application_commands_synced", {
+          bot_id: "general",
+          count: SEITOU_COMMANDS.length,
+        });
       } catch (error) {
-        logger.error("command_registration_failed", { bot_id: "general", error: errorMessage(error) });
+        logger.error("command_registration_failed", {
+          bot_id: "general",
+          error: errorMessage(error),
+        });
       }
     })();
   });

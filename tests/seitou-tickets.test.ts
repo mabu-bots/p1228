@@ -3,7 +3,12 @@
 // ==========================================
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildTranscriptLines, chunkTranscript, privateOverwrites, privateVoiceOverwrites } from "../src/seitou/tickets.js";
+import {
+  buildTranscriptLines,
+  chunkTranscript,
+  privateOverwrites,
+  privateVoiceOverwrites,
+} from "../src/seitou/tickets.js";
 
 test("privateOverwrites: 全体は閲覧不可、本人と担当は読み書き可", () => {
   assert.deepEqual(privateOverwrites("g1", "u1", "r1"), [
@@ -32,7 +37,10 @@ test("chunkTranscript: 改行位置で分け、上限を超えない", () => {
   assert.deepEqual(chunkTranscript("abc"), ["abc"]);
   // 改行が無い長い本文はサイズで切る。
   const hard = chunkTranscript("x".repeat(120), 50);
-  assert.deepEqual(hard.map((chunk) => chunk.length), [50, 50, 20]);
+  assert.deepEqual(
+    hard.map((chunk) => chunk.length),
+    [50, 50, 20],
+  );
 });
 
 test("buildTranscriptLines: 本文のあるものだけを整形する", () => {

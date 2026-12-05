@@ -108,9 +108,7 @@ export async function pollSiteNotifyKind(
     logger.info("site_notify_cursor_initialized", { kind, latest_id: page.latestId });
     return { notified: 0, initialized: true };
   }
-  const pending = [...page.items]
-    .filter((item) => item.id > cursor)
-    .sort((a, b) => a.id - b.id);
+  const pending = [...page.items].filter((item) => item.id > cursor).sort((a, b) => a.id - b.id);
   let notified = 0;
   for (const item of pending) {
     await deps.notify(kind, item);

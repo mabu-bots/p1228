@@ -23,7 +23,9 @@ function sanitize(value: unknown, key = ""): unknown {
 }
 
 function sanitizeFields(fields: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, sanitize(value, key)]));
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, value]) => [key, sanitize(value, key)]),
+  );
 }
 
 // ------------------------------------------
@@ -99,5 +101,7 @@ export function execLog(
   userId: string | undefined,
   error?: unknown,
 ): void {
-  process.stdout.write(`${formatExecLog(new Date(), command, guildId, channelId, userId, error)}\n`);
+  process.stdout.write(
+    `${formatExecLog(new Date(), command, guildId, channelId, userId, error)}\n`,
+  );
 }

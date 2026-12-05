@@ -53,9 +53,7 @@ export function formatElapsedMinutes(ms: number): string {
   const totalMinutes = Math.max(0, Math.floor(ms / 60_000));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  return hours > 0
-    ? `${hours}時間${String(minutes).padStart(2, "0")}分`
-    : `${minutes}分`;
+  return hours > 0 ? `${hours}時間${String(minutes).padStart(2, "0")}分` : `${minutes}分`;
 }
 
 // 時刻 atMs の位相を返す（Unix 分の偶奇。0=経過時間 / 1=現在時刻）
@@ -248,12 +246,15 @@ export class PresenceCycle {
     this.clearTimer();
     if (!this.connected || this.failed) return;
     const { sendAt, boundary } = nextPresenceSend(this.clock.now());
-    this.timer = this.clock.setTimeout(() => {
-      this.timer = null;
-      // 値は境界時点のものを使う（先行送信）
-      this.applyAt(boundary);
-      this.schedule();
-    }, Math.max(0, sendAt - this.clock.now()));
+    this.timer = this.clock.setTimeout(
+      () => {
+        this.timer = null;
+        // 値は境界時点のものを使う（先行送信）
+        this.applyAt(boundary);
+        this.schedule();
+      },
+      Math.max(0, sendAt - this.clock.now()),
+    );
   }
 
   private clearTimer(): void {

@@ -30,7 +30,10 @@ export async function dispatchCommand(
   // 裏方へ移植したコマンドは影縫で実行するよう案内する
   // （星燈は登録自体をやめているため通常は届かない）。
   if (BACKSTAGE_COMMAND_NAMES.includes(commandName)) {
-    await replyEphemeral(interaction, "このコマンドは裏方Bot「影縫」に移りました。影縫で実行してください。");
+    await replyEphemeral(
+      interaction,
+      "このコマンドは裏方Bot「影縫」に移りました。影縫で実行してください。",
+    );
     return;
   }
 

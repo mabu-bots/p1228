@@ -9,7 +9,12 @@
 import type { ChatInputCommandInteraction } from "discord.js";
 import { logger } from "../logger.js";
 import type { SeitouDeps } from "./deps.js";
-import { GAME_CONFIG_KEYS, formatGameConfigSummary, gameConfigOf, type GameConfig } from "./game.js";
+import {
+  GAME_CONFIG_KEYS,
+  formatGameConfigSummary,
+  gameConfigOf,
+  type GameConfig,
+} from "./game.js";
 import { errorMessage, expectedGameErrorMessage } from "./shared.js";
 import { replyEphemeral } from "./reply.js";
 import { addGuildRole } from "./discord-ops.js";
@@ -49,7 +54,7 @@ export async function handlePointsCommand(
       const fortune = deps.store.drawOmikuji({ guildId, userId, eventId });
       message = `今日のおみくじは **${fortune}** です。`;
     } catch (error) {
-      if (!await replyKnownGameError(interaction, error)) throw error;
+      if (!(await replyKnownGameError(interaction, error))) throw error;
       return true;
     }
   } else if (name === "points") {
@@ -71,7 +76,7 @@ export async function handlePointsCommand(
       });
       message = `${result.won ? `当選！追加で ${game.lottery_prize} pt 獲得しました。` : "今回ははずれです。"} 残高: **${result.points.balance} pt**`;
     } catch (error) {
-      if (!await replyKnownGameError(interaction, error)) throw error;
+      if (!(await replyKnownGameError(interaction, error))) throw error;
       return true;
     }
   } else if (name === "shop" && interaction.options.getSubcommand() === "add") {
@@ -105,7 +110,7 @@ export async function handlePointsCommand(
     try {
       purchase = deps.store.buyShopItem({ guildId, userId, itemId, eventId });
     } catch (error) {
-      if (!await replyKnownGameError(interaction, error)) throw error;
+      if (!(await replyKnownGameError(interaction, error))) throw error;
       return true;
     }
     if (!purchase.rolePending) {

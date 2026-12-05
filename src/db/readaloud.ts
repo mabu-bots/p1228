@@ -161,7 +161,11 @@ export function deleteReadAloudSettings(
 // ------------------------------------------
 
 // スコープの辞書ヘッダーを取得する（無ければ null）。
-export function getDictionary(ctx: DbContext, scope: string, scopeId: string): DictionaryRow | null {
+export function getDictionary(
+  ctx: DbContext,
+  scope: string,
+  scopeId: string,
+): DictionaryRow | null {
   const s = normalizeScope(scope, scopeId);
   return (
     (ctx.db
@@ -254,7 +258,9 @@ export function putDictionaryEntry(
         ctx.now(),
       );
     ctx.db
-      .prepare("UPDATE dictionaries SET revision = revision + 1, updated_at = ? WHERE dictionary_id = ?")
+      .prepare(
+        "UPDATE dictionaries SET revision = revision + 1, updated_at = ? WHERE dictionary_id = ?",
+      )
       .run(ctx.now(), dictionary.dictionary_id);
     appendAuditLog(ctx, {
       actor: args.actor,

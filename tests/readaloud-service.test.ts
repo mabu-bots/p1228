@@ -19,7 +19,12 @@ function makeService(): { service: ReadAloudVoiceService; synthesized: number } 
       return Buffer.alloc(0);
     },
   } as unknown as AudioSynthesizer;
-  const service = new ReadAloudVoiceService({ botId: "read_aloud_a", store, synthesizer, transcriber: null });
+  const service = new ReadAloudVoiceService({
+    botId: "read_aloud_a",
+    store,
+    synthesizer,
+    transcriber: null,
+  });
   return { service, synthesized: counter.synthesized };
 }
 

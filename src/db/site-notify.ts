@@ -9,9 +9,8 @@ import type { DbContext } from "./context.js";
 
 // 通知済みカーソルを読む。未初期化なら null。
 export function getSiteNotifyCursor(ctx: DbContext, kind: string): number | null {
-  const row = ctx.db
-    .prepare("SELECT last_id FROM site_notify_cursors WHERE kind = ?")
-    .get(kind) as { last_id: number } | undefined;
+  const row = ctx.db.prepare("SELECT last_id FROM site_notify_cursors WHERE kind = ?").get(kind) as
+    { last_id: number } | undefined;
   return row === undefined ? null : row.last_id;
 }
 

@@ -15,16 +15,10 @@ type CommandJson = {
 const commands = READ_ALOUD_COMMANDS as unknown as CommandJson[];
 
 test("read-aloud commands match the legacy definitions", () => {
-  assert.deepEqual(commands.map((command) => command.name), [
-    "join",
-    "leave",
-    "say",
-    "config",
-    "guild-config",
-    "dictionary",
-    "speakers",
-    "transcribe",
-  ]);
+  assert.deepEqual(
+    commands.map((command) => command.name),
+    ["join", "leave", "say", "config", "guild-config", "dictionary", "speakers", "transcribe"],
+  );
   const join = commands[0];
   assert.equal(join?.description, "指定したボイスチャンネルに接続します");
   assert.equal(join?.options?.length, 1);
@@ -53,9 +47,9 @@ test("completion commands (config / guild-config / dictionary / speakers) are de
   const config = commands[3];
   const configSubs = (config?.options ?? []).map((option) => option["name"]);
   assert.deepEqual(configSubs, ["show", "set", "reset"]);
-  const setOptions = ((config?.options?.[1]?.["options"] ?? []) as Array<Record<string, unknown>>).map(
-    (option) => option["name"],
-  );
+  const setOptions = (
+    (config?.options?.[1]?.["options"] ?? []) as Array<Record<string, unknown>>
+  ).map((option) => option["name"]);
   assert.deepEqual(setOptions, ["enabled", "speaker", "speed", "volume"]);
   const speaker = ((config?.options?.[1]?.["options"] ?? []) as Array<Record<string, unknown>>)[1];
   assert.equal(speaker?.["autocomplete"], true);
@@ -82,7 +76,9 @@ test("completion commands (config / guild-config / dictionary / speakers) are de
     (transcribe?.options ?? []).map((option) => option["name"]),
     ["start", "stop", "status"],
   );
-  const startChannel = ((transcribe?.options?.[0]?.["options"] ?? []) as Array<Record<string, unknown>>)[0];
+  const startChannel = (
+    (transcribe?.options?.[0]?.["options"] ?? []) as Array<Record<string, unknown>>
+  )[0];
   assert.equal(startChannel?.["name"], "channel");
   assert.equal(startChannel?.["required"], false);
   assert.deepEqual(startChannel?.["channel_types"], [0]);

@@ -93,7 +93,10 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
         await readyClient.rest.put(Routes.applicationCommands(readyClient.application.id), {
           body: READ_ALOUD_COMMANDS,
         });
-        logger.info("application_commands_synced", { bot_id: botId, count: READ_ALOUD_COMMANDS.length });
+        logger.info("application_commands_synced", {
+          bot_id: botId,
+          count: READ_ALOUD_COMMANDS.length,
+        });
       } catch (error) {
         logger.error("command_registration_failed", {
           bot_id: botId,

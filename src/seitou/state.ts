@@ -46,7 +46,12 @@ export class SeitouState {
   // ギルド分のスナップショットを全て破棄する（GuildDelete 時）。
   clearGuild(guildId: string): void {
     const prefix = `${guildId}:`;
-    for (const map of [this.memberNames, this.memberRoles, this.channelParents, this.voiceChannels]) {
+    for (const map of [
+      this.memberNames,
+      this.memberRoles,
+      this.channelParents,
+      this.voiceChannels,
+    ]) {
       for (const key of map.keys()) if (key.startsWith(prefix)) map.delete(key);
     }
     this.guildNames.delete(guildId);

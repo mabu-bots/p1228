@@ -73,7 +73,12 @@ test("isAdminCommand: 一般コマンドと shop list / ticket close は一般�
 // ------------------------------------------
 
 test("formatMemberMessage: placeholder を置換する", () => {
-  const text = formatMemberMessage("{user} さん、{server} へようこそ！（{username} / {user_id}）", "42", "taro", "夜凪鯖");
+  const text = formatMemberMessage(
+    "{user} さん、{server} へようこそ！（{username} / {user_id}）",
+    "42",
+    "taro",
+    "夜凪鯖",
+  );
   assert.equal(text, "<@42> さん、夜凪鯖 へようこそ！（taro / 42）");
 });
 
@@ -91,13 +96,22 @@ test("truncateToCodePoints: サロゲートペアを割らない", () => {
 // ------------------------------------------
 
 test("expectedGameErrorMessage: 既知エラーを文面へ、未知は undefined", () => {
-  assert.equal(expectedGameErrorMessage(new Error("insufficient points")), "ポイントが足りません。");
+  assert.equal(
+    expectedGameErrorMessage(new Error("insufficient points")),
+    "ポイントが足りません。",
+  );
   assert.equal(
     expectedGameErrorMessage(new Error("omikuji already drawn today")),
     "おみくじは本日すでに引いています。",
   );
-  assert.equal(expectedGameErrorMessage(new Error("shop item already owned")), "この商品はすでに購入済みです。");
-  assert.equal(expectedGameErrorMessage(new Error("shop item not found")), "商品が見つかりません。");
+  assert.equal(
+    expectedGameErrorMessage(new Error("shop item already owned")),
+    "この商品はすでに購入済みです。",
+  );
+  assert.equal(
+    expectedGameErrorMessage(new Error("shop item not found")),
+    "商品が見つかりません。",
+  );
   assert.equal(expectedGameErrorMessage(new Error("boom")), undefined);
 });
 

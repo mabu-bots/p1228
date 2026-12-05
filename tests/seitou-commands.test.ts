@@ -55,16 +55,7 @@ test("星燈（表側）は10件で、名前と順序が分割後の定義と一
 test("影縫（裏方）は移植された8件で、名前と順序が定義と一致する", () => {
   assert.deepEqual(
     backstageCommands.map((command) => command.name),
-    [
-      "welcome",
-      "goodbye",
-      "autorole",
-      "blacklist",
-      "logs",
-      "sticky",
-      "game-config",
-      "vc-auto",
-    ],
+    ["welcome", "goodbye", "autorole", "blacklist", "logs", "sticky", "game-config", "vc-auto"],
   );
 });
 
@@ -72,7 +63,9 @@ test("サブコマンドは合計25件（表側9件＋裏方16件）", () => {
   const total = commands.reduce((sum, command) => sum + subcommands(command).length, 0);
   assert.equal(total, 25);
   assert.deepEqual(
-    Object.fromEntries(commands.map((command) => [command.name, subcommands(command).map((sub) => sub.name)])),
+    Object.fromEntries(
+      commands.map((command) => [command.name, subcommands(command).map((sub) => sub.name)]),
+    ),
     {
       ping: [],
       welcome: ["set", "disable"],
@@ -131,7 +124,9 @@ test("role-panel create: ロールは role1 のみ必須、ラベルは最大80�
 
 test("game-config: 6オプションの範囲が旧定義どおり", () => {
   const options = byName.get("game-config")!.options!;
-  const ranges = Object.fromEntries(options.map((option) => [option.name, [option.min_value, option.max_value]]));
+  const ranges = Object.fromEntries(
+    options.map((option) => [option.name, [option.min_value, option.max_value]]),
+  );
   assert.deepEqual(ranges, {
     points_per_message: [1, 1000],
     cooldown_seconds: [0, 86400],

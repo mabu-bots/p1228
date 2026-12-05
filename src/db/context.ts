@@ -56,8 +56,7 @@ export function createContext(db: Database.Database, hooks: DbHooks = {}): DbCon
     db,
     now: () => formatUtcTimestamp(clock()),
     nowDate: clock,
-    randomId:
-      hooks.randomId ?? ((prefix: string) => prefix + randomBytes(16).toString("hex")),
+    randomId: hooks.randomId ?? ((prefix: string) => prefix + randomBytes(16).toString("hex")),
     randomInt: hooks.randomInt ?? ((max: number) => cryptoRandomInt(max)),
   };
 }

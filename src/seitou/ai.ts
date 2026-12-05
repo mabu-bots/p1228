@@ -44,7 +44,8 @@ export function extractAiContent(payload: unknown): string {
     ? (choices[0] as { message?: { content?: unknown } } | undefined)
     : undefined;
   const content = first?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("AI returned an empty response");
+  if (typeof content !== "string" || !content.trim())
+    throw new Error("AI returned an empty response");
   return content;
 }
 
@@ -112,7 +113,9 @@ export async function handleAiCommand(
       return true;
     }
     logger.error("ai_chat_failed", { user_id: interaction.user.id, error: errorMessage(error) });
-    await interaction.editReply({ content: "AIの応答取得に失敗しました。時間をおいて再度お試しください。" });
+    await interaction.editReply({
+      content: "AIの応答取得に失敗しました。時間をおいて再度お試しください。",
+    });
   }
   return true;
 }

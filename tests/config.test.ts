@@ -56,11 +56,17 @@ test("base URLs have trailing slashes stripped", () => {
 });
 
 test("numeric settings parse valid values and reject invalid ones", () => {
-  const config = loadConfig({ P1228_AUDIO_CACHE_MAX_MB: "1024", P1228_AUDIO_CACHE_TTL_HOURS: "48" });
+  const config = loadConfig({
+    P1228_AUDIO_CACHE_MAX_MB: "1024",
+    P1228_AUDIO_CACHE_TTL_HOURS: "48",
+  });
   assert.equal(config.audioCacheMaxMb, 1024);
   assert.equal(config.audioCacheTtlHours, 48);
   assert.throws(() => loadConfig({ P1228_AUDIO_CACHE_MAX_MB: "0" }), /P1228_AUDIO_CACHE_MAX_MB/);
-  assert.throws(() => loadConfig({ P1228_AUDIO_CACHE_TTL_HOURS: "abc" }), /P1228_AUDIO_CACHE_TTL_HOURS/);
+  assert.throws(
+    () => loadConfig({ P1228_AUDIO_CACHE_TTL_HOURS: "abc" }),
+    /P1228_AUDIO_CACHE_TTL_HOURS/,
+  );
 });
 
 test("selectBotIds: no argument or 'all' selects every bot", () => {

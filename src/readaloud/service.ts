@@ -97,14 +97,22 @@ export class ReadAloudVoiceService {
     patch: Partial<ReadAloudSettings>;
   }): ReadAloudSettings {
     const scopeId = args.scope === "guild" ? args.guildId : args.userId;
-    const base = this.resolvedSettings(args.guildId, args.scope === "user" ? args.userId : undefined);
+    const base = this.resolvedSettings(
+      args.guildId,
+      args.scope === "user" ? args.userId : undefined,
+    );
     const next: ReadAloudSettings = { ...base, ...args.patch };
     this.deps.store.putReadAloudSettings(args.scope, scopeId, JSON.stringify(next), args.actor);
     return next;
   }
 
   // スコープの設定行を削除し、既定値（と上位スコープ）へ戻す。
-  resetSettings(args: { scope: "guild" | "user"; guildId: string; userId: string; actor: string }): boolean {
+  resetSettings(args: {
+    scope: "guild" | "user";
+    guildId: string;
+    userId: string;
+    actor: string;
+  }): boolean {
     const scopeId = args.scope === "guild" ? args.guildId : args.userId;
     return this.deps.store.deleteReadAloudSettings(args.scope, scopeId, args.actor);
   }
