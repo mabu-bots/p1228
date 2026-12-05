@@ -1,7 +1,7 @@
 // ==========================================
-// 📨 星燈（表側）と裏方の Gateway イベント処理
+// 星燈（表側）と裏方の Gateway イベント処理
 // ==========================================
-// 📨 旧実装（star-events.ts）の移植。表側（星燈）はインタラクション
+// 旧実装（star-events.ts）の移植。表側（星燈）はインタラクション
 // （コマンド・ボタン）だけを購読し、メンバー参加・退出・ロール変更、
 // メッセージ（報酬・編集/削除ログ・スティッキー再投稿）、音声状態
 // （VC ログ・vc-auto）の自動処理は裏方 Bot が購読する（分割の判断は
@@ -36,10 +36,10 @@ import { handleTicketButton } from "./tickets.js";
 import { SeitouState } from "./state.js";
 
 // ------------------------------------------
-// 🧰 共通
+// 共通
 // ------------------------------------------
 
-// 📨 ハンドラの例外を記録して握りつぶす（1イベントの失敗で Bot を
+// ハンドラの例外を記録して握りつぶす（1イベントの失敗で Bot を
 // 止めない。旧実装でも Worker はイベント単位で継続していた）。
 function guard(eventName: string, run: () => Promise<void>): void {
   void run().catch((error: unknown) => {
@@ -47,14 +47,14 @@ function guard(eventName: string, run: () => Promise<void>): void {
   });
 }
 
-// 👤 表示名の解決（旧: global_name → nick → username → id）。
+// 表示名の解決（旧: global_name → nick → username → id）。
 function displayNameOf(member: GuildMember | PartialGuildMember): string {
   const user = member.user;
   return user.globalName || member.nickname || user.username || user.id;
 }
 
 // ------------------------------------------
-// 💬 インタラクション
+// インタラクション
 // ------------------------------------------
 
 async function handleInteraction(
@@ -62,13 +62,13 @@ async function handleInteraction(
   interaction: Interaction,
   dispatch: typeof dispatchCommand = dispatchCommand,
 ): Promise<void> {
-  // 📝 オートコンプリートは旧実装どおり空の候補で応答する。
+  // オートコンプリートは旧実装どおり空の候補で応答する。
   if (interaction.isAutocomplete()) {
     await interaction.respond([]);
     return;
   }
   if (interaction.isButton()) {
-    // 🎬 裏方はボタンを扱わない（パネルのボタンは星燈の担当）。
+    // 裏方はボタンを扱わない（パネルのボタンは星燈の担当）。
     if (dispatch === dispatchBackstageCommand) return;
     if (await handleTicketButton(deps, interaction)) return;
     if (interaction.customId.startsWith("star-role:")) {
@@ -88,7 +88,7 @@ async function handleInteraction(
   } catch (error) {
     execLog(command, interaction.guildId ?? undefined, interaction.channelId, userId, error);
     logger.error("command_failed", { command, error: errorMessage(error) });
-    // 📝 旧実装はエラー時に応答しなかったが、再実装では「応答なしで
+    // 旧実装はエラー時に応答しなかったが、再実装では「応答なしで
     // ハングする」状態を避けるため、汎用の失敗文を返す（意図的な差異）。
     try {
       if (interaction.deferred) {
@@ -97,13 +97,13 @@ async function handleInteraction(
         await interaction.reply({ content: "処理中にエラーが発生しました。", flags: 64 });
       }
     } catch {
-      // 📝 チャンネル削除等で応答自体が届かない場合は記録のみ。
+      // チャンネル削除等で応答自体が届かない場合は記録のみ。
     }
   }
 }
 
 // ------------------------------------------
-// 🏠 ギルドのスナップショット
+// ギルドのスナップショット
 // ------------------------------------------
 
 async function handleGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> {
@@ -114,7 +114,7 @@ async function handleGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> 
       state.channelParents.set(SeitouState.key(guild.id, channel.id), channel.parentId);
     }
   }
-  // 👤 メンバー全件を取り直してロール・名前のスナップショットを作る。
+  // メンバー全件を取り直してロール・名前のスナップショットを作る。
   // 取得できない場合はキャッシュ分だけで続行する。
   let members: Iterable<GuildMember> = guild.members.cache.values();
   try {
@@ -131,12 +131,12 @@ async function handleGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> 
       state.voiceChannels.set(SeitouState.key(guild.id, voiceState.id), voiceState.channelId);
     }
   }
-  // 🧹 再起動後に残った空の一時VCを掃除する。
+  // 再起動後に残った空の一時VCを掃除する。
   await cleanupStaleTemps(deps, guild.id);
 }
 
 // ------------------------------------------
-// 👤 メンバーイベント
+// メンバーイベント
 // ------------------------------------------
 
 async function handleMemberAdd(deps: SeitouDeps, member: GuildMember): Promise<void> {
@@ -148,12 +148,12 @@ async function handleMemberAdd(deps: SeitouDeps, member: GuildMember): Promise<v
   const username = displayNameOf(member);
   deps.state.setMemberName(guildId, user.id, username);
 
-  // 📌 ブラックリストは通常ユーザーのみが対象。Bot は対象外とする。
+  // ブラックリストは通常ユーザーのみが対象。Bot は対象外とする。
   if (!isBot && deps.store.isGuildBlacklisted(guildId, user.id)) {
     logger.warn("automatic_role_denied_by_blacklist", { guild_id: guildId, user_id: user.id });
     await sendLog(deps, settings, "autorole_refused", `自動ロール付与を拒否しました: ${username} (\`${user.id}\`)`);
   } else {
-    // 📌 ユーザー用／Bot用で付与先ロールを分ける。旧形式 { role_id } はユーザー用。
+    // ユーザー用／Bot用で付与先ロールを分ける。旧形式 { role_id } はユーザー用。
     const roleId = resolveAutoRoleId(settings, isBot);
     if (roleId) {
       try {
@@ -170,7 +170,7 @@ async function handleMemberAdd(deps: SeitouDeps, member: GuildMember): Promise<v
       }
     }
   }
-  // 👋 参加メッセージは通常ユーザー向けのみ（Bot 参加では送らない）。
+  // 参加メッセージは通常ユーザー向けのみ（Bot 参加では送らない）。
   if (!isBot) {
     const welcome = getSetting<{ channel_id?: string; message?: string } | null>(settings, "member_join", null);
     if (welcome?.channel_id && welcome.message) {
@@ -196,7 +196,7 @@ async function handleMemberRemove(
   const isBot = !!user.bot;
   const settings = deps.settings.getAll(guildId);
   const username = displayNameOf(member);
-  // 👋 退出メッセージは通常ユーザー向けのみ（Bot 退出では送らない）。
+  // 退出メッセージは通常ユーザー向けのみ（Bot 退出では送らない）。
   const goodbye = !isBot
     ? getSetting<{ channel_id?: string; message?: string } | null>(settings, "member_leave", null)
     : null;
@@ -225,7 +225,7 @@ async function handleMemberUpdate(
   const nextRoles = new Set(newMember.roles.cache.keys());
   const previousRoles = deps.state.memberRoles.get(key);
   deps.state.memberRoles.set(key, nextRoles);
-  // 📌 以前のロールが記録されている場合にだけ変更を記録する。
+  // 以前のロールが記録されている場合にだけ変更を記録する。
   if (previousRoles) {
     const added = [...nextRoles].filter((role) => !previousRoles.has(role));
     const removed = [...previousRoles].filter((role) => !nextRoles.has(role));
@@ -242,7 +242,7 @@ async function handleMemberUpdate(
 }
 
 // ------------------------------------------
-// 🔊 音声状態イベント
+// 音声状態イベント
 // ------------------------------------------
 
 async function handleVoiceStateUpdate(deps: SeitouDeps, oldState: VoiceState, newState: VoiceState): Promise<void> {
@@ -258,7 +258,7 @@ async function handleVoiceStateUpdate(deps: SeitouDeps, oldState: VoiceState, ne
 
   const settings = deps.settings.getAll(guildId);
   const kind: VoiceLogKind = !oldChannel ? "join" : !newChannel ? "leave" : "move";
-  // 📌 移動は「新しいチャンネルへの入室」として解決する。
+  // 移動は「新しいチャンネルへの入室」として解決する。
   const targetChannel = newChannel || oldChannel;
   const categoryId = deps.state.channelParents.get(SeitouState.key(guildId, targetChannel)) ?? "";
   const logChannel = resolveVoiceLogChannel(settings, targetChannel, categoryId, kind === "move" ? "join" : kind);
@@ -274,10 +274,10 @@ async function handleVoiceStateUpdate(deps: SeitouDeps, oldState: VoiceState, ne
 }
 
 // ------------------------------------------
-// ✉️ メッセージイベント
+// メッセージイベント
 // ------------------------------------------
 
-// 📌 そのチャンネルのスティッキーを最下部へ再投稿する。
+// そのチャンネルのスティッキーを最下部へ再投稿する。
 async function repostSticky(deps: SeitouDeps, guildId: string, channelId: string): Promise<void> {
   const sticky = deps.store.getStickyMessage(guildId, channelId);
   if (!sticky) return;
@@ -289,7 +289,7 @@ async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<
   const guildId = message.guildId;
   if (!guildId || !message.author?.id || message.author.bot) return;
   const settings = deps.settings.getAll(guildId);
-  // 🎮 メッセージ報酬（冪等性は台帳の event_key が担保する）。
+  // メッセージ報酬（冪等性は台帳の event_key が担保する）。
   const game = gameConfigOf(settings);
   deps.store.earnPoints({
     guildId,
@@ -299,7 +299,7 @@ async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<
     cooldownSeconds: game.cooldown_seconds,
     dailyLimit: game.daily_limit,
   });
-  // 📌 スティッキー: 人間の投稿の後に再投稿する。スティッキー自身
+  // スティッキー: 人間の投稿の後に再投稿する。スティッキー自身
   // （Bot の投稿）は author.bot で既に除外されている。
   const sticky = deps.store.getStickyMessage(guildId, message.channelId);
   if (sticky && sticky.messageId !== message.id) {
@@ -327,10 +327,10 @@ async function handleMessageDelete(deps: SeitouDeps, message: Message | PartialM
 }
 
 // ------------------------------------------
-// 📨 購読の登録（表側 / 裏方）
+// 購読の登録（表側 / 裏方）
 // ------------------------------------------
 
-// 📨 表側（星燈）の購読: インタラクション（コマンドとボタン）だけ。
+// 表側（星燈）の購読: インタラクション（コマンドとボタン）だけ。
 // イベント自動処理は裏方へ分離した（DESIGN §7 の分割記録）。
 export function registerSeitouEvents(deps: SeitouDeps): void {
   const { client } = deps;
@@ -340,13 +340,13 @@ export function registerSeitouEvents(deps: SeitouDeps): void {
   });
 }
 
-// 📨 裏方（backstage）の購読: Guild のスナップショット構築と、
+// 裏方（backstage）の購読: Guild のスナップショット構築と、
 // メンバー・音声・メッセージ・チャンネルのイベント自動処理。
 // 加えて、裏方機能の設定コマンド（移植分）も受ける。
 export function registerBackstageEvents(deps: SeitouDeps): void {
   const { client, state } = deps;
 
-  // 🎬 裏方へ移植した設定コマンドを受ける（2026-12-05 の移植）。
+  // 裏方へ移植した設定コマンドを受ける（2026-12-05 の移植）。
   client.on(Events.InteractionCreate, (interaction) => {
     guard("INTERACTION_CREATE", () => handleInteraction(deps, interaction, dispatchBackstageCommand));
   });

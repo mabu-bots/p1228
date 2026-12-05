@@ -1,7 +1,7 @@
 // ==========================================
-// ⭐ 星燈の機能設定アクセサ
+// 星燈の機能設定アクセサ
 // ==========================================
-// ⭐ guild_feature_settings / guild_user_blacklist / sticky_messages
+// guild_feature_settings / guild_user_blacklist / sticky_messages
 // の読み書き。旧実装（Go の star_features.go）のクエリと意味を
 // そのまま移したもの。
 
@@ -13,10 +13,10 @@ import type {
 } from "./rows.js";
 
 // ------------------------------------------
-// ⚙️ ギルド機能設定
+// ギルド機能設定
 // ------------------------------------------
 
-// ⚙️ ギルドの全機能設定を setting_key → JSON 文字列の対応で返す
+// ギルドの全機能設定を setting_key → JSON 文字列の対応で返す
 // （旧 GetGuildFeatureSettings 相当）。
 export function getGuildFeatureSettings(ctx: DbContext, guildId: string): Map<string, string> {
   const rows = ctx.db
@@ -27,7 +27,7 @@ export function getGuildFeatureSettings(ctx: DbContext, guildId: string): Map<st
   return new Map(rows.map((row) => [row.setting_key, row.setting_json]));
 }
 
-// ⚙️ 機能設定を1件保存する（旧 SetGuildFeatureSetting 相当）。
+// 機能設定を1件保存する（旧 SetGuildFeatureSetting 相当）。
 export function setGuildFeatureSetting(
   ctx: DbContext,
   guildId: string,
@@ -52,14 +52,14 @@ export function setGuildFeatureSetting(
     .run(guildId, key, valueJson, ctx.now());
 }
 
-// ⚙️ 機能設定を1件削除する。
+// 機能設定を1件削除する。
 export function deleteGuildFeatureSetting(ctx: DbContext, guildId: string, key: string): void {
   ctx.db
     .prepare("DELETE FROM guild_feature_settings WHERE guild_id = ? AND setting_key = ?")
     .run(guildId, key);
 }
 
-// ⚙️ ギルドの全機能設定を行のまま返す。
+// ギルドの全機能設定を行のまま返す。
 export function listGuildFeatureSettings(
   ctx: DbContext,
   guildId: string,
@@ -70,10 +70,10 @@ export function listGuildFeatureSettings(
 }
 
 // ------------------------------------------
-// 🚫 ブラックリスト
+// ブラックリスト
 // ------------------------------------------
 
-// 🚫 ブラックリストへ追加する（旧 AddGuildBlacklist 相当）。
+// ブラックリストへ追加する（旧 AddGuildBlacklist 相当）。
 export function addGuildBlacklist(
   ctx: DbContext,
   guildId: string,
@@ -92,14 +92,14 @@ export function addGuildBlacklist(
     .run(guildId, userId, reason, ctx.now());
 }
 
-// 🚫 ブラックリストから削除する（旧 RemoveGuildBlacklist 相当）。
+// ブラックリストから削除する（旧 RemoveGuildBlacklist 相当）。
 export function removeGuildBlacklist(ctx: DbContext, guildId: string, userId: string): void {
   ctx.db
     .prepare("DELETE FROM guild_user_blacklist WHERE guild_id = ? AND user_id = ?")
     .run(guildId, userId);
 }
 
-// 🚫 ブラックリストに入っているかを返す（旧 IsGuildBlacklisted 相当）。
+// ブラックリストに入っているかを返す（旧 IsGuildBlacklisted 相当）。
 export function isGuildBlacklisted(ctx: DbContext, guildId: string, userId: string): boolean {
   const row = ctx.db
     .prepare(
@@ -109,7 +109,7 @@ export function isGuildBlacklisted(ctx: DbContext, guildId: string, userId: stri
   return row.found === 1;
 }
 
-// 🚫 ギルドのブラックリスト全件を返す。
+// ギルドのブラックリスト全件を返す。
 export function listGuildBlacklist(ctx: DbContext, guildId: string): GuildUserBlacklistRow[] {
   return ctx.db
     .prepare("SELECT * FROM guild_user_blacklist WHERE guild_id = ? ORDER BY user_id")
@@ -117,7 +117,7 @@ export function listGuildBlacklist(ctx: DbContext, guildId: string): GuildUserBl
 }
 
 // ------------------------------------------
-// 📌 スティッキーメッセージ
+// スティッキーメッセージ
 // ------------------------------------------
 
 export interface StickyMessage {
@@ -127,7 +127,7 @@ export interface StickyMessage {
   content: string;
 }
 
-// 📌 スティッキーを保存する（旧 SetStickyMessage 相当）。
+// スティッキーを保存する（旧 SetStickyMessage 相当）。
 export function setStickyMessage(ctx: DbContext, sticky: StickyMessage): void {
   if (
     sticky.guildId === "" ||
@@ -146,7 +146,7 @@ export function setStickyMessage(ctx: DbContext, sticky: StickyMessage): void {
     .run(sticky.guildId, sticky.channelId, sticky.messageId, sticky.content, ctx.now());
 }
 
-// 📌 スティッキーを1件取得する（無ければ null。旧 GetStickyMessage 相当）。
+// スティッキーを1件取得する（無ければ null。旧 GetStickyMessage 相当）。
 export function getStickyMessage(
   ctx: DbContext,
   guildId: string,
@@ -168,21 +168,21 @@ export function getStickyMessage(
   };
 }
 
-// 📌 ギルドのスティッキー全件を返す（旧 ListStickyMessages 相当）。
+// ギルドのスティッキー全件を返す（旧 ListStickyMessages 相当）。
 export function listStickyMessages(ctx: DbContext, guildId: string): StickyMessageRow[] {
   return ctx.db
     .prepare("SELECT * FROM sticky_messages WHERE guild_id = ? ORDER BY channel_id")
     .all(guildId) as StickyMessageRow[];
 }
 
-// 📌 スティッキーを削除する（旧 RemoveStickyMessage 相当）。
+// スティッキーを削除する（旧 RemoveStickyMessage 相当）。
 export function removeStickyMessage(ctx: DbContext, guildId: string, channelId: string): void {
   ctx.db
     .prepare("DELETE FROM sticky_messages WHERE guild_id = ? AND channel_id = ?")
     .run(guildId, channelId);
 }
 
-// 📌 再投稿後のメッセージ ID だけを差し替える（旧 UpdateStickyMessageID 相当）。
+// 再投稿後のメッセージ ID だけを差し替える（旧 UpdateStickyMessageID 相当）。
 // 元の message_id が一致しない場合は、設定が先に変わったとみなして例外にする。
 export function updateStickyMessageId(
   ctx: DbContext,

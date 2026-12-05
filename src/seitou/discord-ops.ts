@@ -1,7 +1,7 @@
 // ==========================================
-// 📤 Discord 操作の薄いラッパー
+// Discord 操作の薄いラッパー
 // ==========================================
-// 📤 旧実装では Gateway の operation allowlist 経由だった Discord
+// 旧実装では Gateway の operation allowlist 経由だった Discord
 // 操作を、再実装では discord.js で直接行う。ここは「チャンネルを
 // 引いて操作する」定型処理だけを集めた層で、機能判断は持たない。
 // 冪等性のための operation_id は新構成では不要なため引き継がない。
@@ -18,10 +18,10 @@ import {
 } from "discord.js";
 
 // ------------------------------------------
-// 🧰 型とエラー判定
+// 型とエラー判定
 // ------------------------------------------
 
-// 🔐 権限上書きの指定（旧実装の保存形式と同じ文字列ビット表現）。
+// 権限上書きの指定（旧実装の保存形式と同じ文字列ビット表現）。
 export interface OverwriteSpec {
   id: string;
   // 0 = ロール、1 = メンバー
@@ -30,7 +30,7 @@ export interface OverwriteSpec {
   deny: string;
 }
 
-// 🔍 「既に存在しない」エラーかどうか（404 / Unknown Channel 等）。
+// 「既に存在しない」エラーかどうか（404 / Unknown Channel 等）。
 export function isNotFoundError(error: unknown): boolean {
   if (error instanceof DiscordAPIError) {
     return error.status === 404 || error.code === 10003 || error.code === 10008;
@@ -52,10 +52,10 @@ async function fetchTextChannel(client: Client, channelId: string): Promise<Text
 }
 
 // ------------------------------------------
-// 📤 メッセージ
+// メッセージ
 // ------------------------------------------
 
-// 📤 テキストチャンネルへメッセージを送る。
+// テキストチャンネルへメッセージを送る。
 export async function sendChannelMessage(
   client: Client,
   channelId: string,
@@ -73,7 +73,7 @@ export async function sendChannelMessage(
   });
 }
 
-// 🗑️ メッセージを削除する。
+// メッセージを削除する。
 export async function deleteChannelMessage(
   client: Client,
   channelId: string,
@@ -83,7 +83,7 @@ export async function deleteChannelMessage(
   await channel.messages.delete(messageId);
 }
 
-// 📜 チャンネルの直近メッセージを古い順で返す（チケット転記用）。
+// チャンネルの直近メッセージを古い順で返す（チケット転記用）。
 export async function listChannelMessages(
   client: Client,
   channelId: string,
@@ -99,10 +99,10 @@ export async function listChannelMessages(
 }
 
 // ------------------------------------------
-// 🎭 ロール・メンバー
+// ロール・メンバー
 // ------------------------------------------
 
-// 🎭 メンバーへロールを付与する（Discord 側は冪等）。
+// メンバーへロールを付与する（Discord 側は冪等）。
 export async function addGuildRole(
   client: Client,
   guildId: string,
@@ -114,7 +114,7 @@ export async function addGuildRole(
   await member.roles.add(roleId);
 }
 
-// 🚶 メンバーをボイスチャンネルへ移動する。
+// メンバーをボイスチャンネルへ移動する。
 export async function moveGuildMember(
   client: Client,
   guildId: string,
@@ -127,10 +127,10 @@ export async function moveGuildMember(
 }
 
 // ------------------------------------------
-// 📁 チャンネル
+// チャンネル
 // ------------------------------------------
 
-// 📁 チャンネルを作成する（種別はテキスト 0 / ボイス 2 のみ使う）。
+// チャンネルを作成する（種別はテキスト 0 / ボイス 2 のみ使う）。
 export async function createGuildChannel(
   client: Client,
   guildId: string,
@@ -160,14 +160,14 @@ export async function createGuildChannel(
   return { id: created.id };
 }
 
-// 🗑️ チャンネルを削除する。
+// チャンネルを削除する。
 export async function deleteGuildChannel(client: Client, channelId: string): Promise<void> {
   const channel = await client.channels.fetch(channelId);
   if (channel === null) throw new Error(`channel ${channelId} not found`);
   await channel.delete();
 }
 
-// 🧵 フォーラムへスレッドを作成する（チケット記録用）。
+// フォーラムへスレッドを作成する（チケット記録用）。
 export async function createForumThread(
   client: Client,
   channelId: string,

@@ -1,7 +1,7 @@
 // ==========================================
-// 📖 共有辞書の合成と適用
+// 共有辞書の合成と適用
 // ==========================================
-// 📖 辞書（単語 → 読み）は dictionary_entries にスコープ別に保存され、
+// 辞書（単語 → 読み）は dictionary_entries にスコープ別に保存され、
 // 再生前に Global → Guild → User の順で合成して本文へ適用する
 // （旧 Worker の applyDictionary と同じ意味）。
 // 同じ単語は上位スコープ（User 側）が勝ち、置換は長い単語から
@@ -12,26 +12,26 @@ import { createHash } from "node:crypto";
 import type { DictionaryEntry } from "../db/index.js";
 
 // ------------------------------------------
-// 📖 辞書の供給元
+// 辞書の供給元
 // ------------------------------------------
 
-// 📖 辞書エントリの供給元（Store が構造的に満たす）。
+// 辞書エントリの供給元（Store が構造的に満たす）。
 export interface DictionarySource {
   listDictionaryEntries(scope: string, scopeId: string): DictionaryEntry[];
 }
 
 export interface ResolvedDictionary {
-  // 📖 合成済みエントリ（置換順: 単語の長い順 → 単語順）
+  // 合成済みエントリ（置換順: 単語の長い順 → 単語順）
   entries: DictionaryEntry[];
-  // 📖 エントリ内容の SHA-256（音声キャッシュのキー用）
+  // エントリ内容の SHA-256（音声キャッシュのキー用）
   revision: string;
 }
 
 // ------------------------------------------
-// 📖 合成と適用
+// 合成と適用
 // ------------------------------------------
 
-// 📖 3スコープのエントリを集める。引数の並び（下位 → 上位）の
+// 3スコープのエントリを集める。引数の並び（下位 → 上位）の
 // 順に後勝ちで単語ごとに上書きする。
 export function mergeDictionaryEntries(
   scopedEntries: readonly (readonly DictionaryEntry[])[],
@@ -45,13 +45,13 @@ export function mergeDictionaryEntries(
   );
 }
 
-// 📖 エントリ集合の revision を作る（内容が変わればキーも変わる）。
+// エントリ集合の revision を作る（内容が変わればキーも変わる）。
 export function dictionaryRevision(entries: readonly DictionaryEntry[]): string {
   const body = JSON.stringify(entries.map((entry) => ({ word: entry.word, reading: entry.reading })));
   return createHash("sha256").update(body).digest("hex");
 }
 
-// 📖 Global → Guild → User の辞書を合成して返す。
+// Global → Guild → User の辞書を合成して返す。
 export function resolveDictionary(
   source: DictionarySource,
   guildId: string,
@@ -65,7 +65,7 @@ export function resolveDictionary(
   return { entries, revision: dictionaryRevision(entries) };
 }
 
-// 📖 辞書を本文へ適用する（全出現を置換。旧実装の replaceAll と同じ）。
+// 辞書を本文へ適用する（全出現を置換。旧実装の replaceAll と同じ）。
 export function applyDictionary(text: string, entries: readonly DictionaryEntry[]): string {
   let value = text;
   for (const entry of entries) {

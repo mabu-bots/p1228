@@ -1,7 +1,7 @@
 // ==========================================
-// 💾 DB の接続と Store
+// DB の接続と Store
 // ==========================================
-// 💾 既存 DB を better-sqlite3 で開き、旧実装と同じプラグマ
+// 既存 DB を better-sqlite3 で開き、旧実装と同じプラグマ
 // （WAL / foreign_keys / busy_timeout / synchronous=FULL）を
 // 設定してから migration を適用する。
 // 書き込みは単一接続で直列化される（better-sqlite3 は同期 API）。
@@ -20,48 +20,48 @@ import * as infra from "./infra.js";
 import * as siteNotify from "./site-notify.js";
 
 // ------------------------------------------
-// 💾 接続
+// 接続
 // ------------------------------------------
 
 export interface OpenOptions {
-  // 📦 DB ファイルのパス（":memory:" も可。テスト用）
+  // DB ファイルのパス（":memory:" も可。テスト用）
   path: string;
-  // 🕐 時計・ID・乱数の差し替え（テスト用）
+  // 時計・ID・乱数の差し替え（テスト用）
   hooks?: DbHooks;
-  // 💾 false にすると migration を適用せずに開く（検証用）
+  // false にすると migration を適用せずに開く（検証用）
   migrate?: boolean;
 }
 
-// 💾 Store は全アクセサを束ねた窓口。旧実装の Storage に相当する。
+// Store は全アクセサを束ねた窓口。旧実装の Storage に相当する。
 export class Store {
-  // 🧰 アクセサ群が共有するコンテキスト
+  // アクセサ群が共有するコンテキスト
   readonly ctx: DbContext;
 
   constructor(db: Database.Database, hooks: DbHooks = {}) {
     this.ctx = createContext(db, hooks);
   }
 
-  // 💾 生の接続（疎通確認や検証用）
+  // 生の接続（疎通確認や検証用）
   get raw(): Database.Database {
     return this.ctx.db;
   }
 
-  // 💾 接続を閉じる
+  // 接続を閉じる
   close(): void {
     this.ctx.db.close();
   }
 
-  // 💾 疎通確認（旧実装の health チェック相当）
+  // 疎通確認（旧実装の health チェック相当）
   ping(): void {
     this.ctx.db.prepare("SELECT 1").get();
   }
 
-  // 💾 適用済み migration の記録を返す
+  // 適用済み migration の記録を返す
   appliedMigrations(): { version: number; applied_at: string }[] {
     return listAppliedMigrations(this.ctx.db);
   }
 
-  // ---- 🧱 基盤（core） ----
+  // ---- 基盤（core） ----
   upsertBot = (bot: { botId: string; displayName: string; applicationId?: string }) =>
     core.upsertBot(this.ctx, bot);
   getBot = (botId: string) => core.getBot(this.ctx, botId);
@@ -84,7 +84,7 @@ export class Store {
   putAudioEngineSettings = (engineId: string, configJson: string) =>
     core.putAudioEngineSettings(this.ctx, engineId, configJson);
 
-  // ---- ⭐ 機能設定（features） ----
+  // ---- 機能設定（features） ----
   getGuildFeatureSettings = (guildId: string) => features.getGuildFeatureSettings(this.ctx, guildId);
   setGuildFeatureSetting = (guildId: string, key: string, valueJson: string) =>
     features.setGuildFeatureSetting(this.ctx, guildId, key, valueJson);
@@ -111,7 +111,7 @@ export class Store {
     newMessageId: string,
   ) => features.updateStickyMessageId(this.ctx, guildId, channelId, oldMessageId, newMessageId);
 
-  // ---- 🎮 ポイント（points） ----
+  // ---- ポイント（points） ----
   getPointAccountRow = (guildId: string, userId: string) =>
     points.getPointAccountRow(this.ctx, guildId, userId);
   getPointBalance = (guildId: string, userId: string) =>
@@ -131,7 +131,7 @@ export class Store {
     points.listOmikujiDraws(this.ctx, guildId, userId);
   drawOmikuji = (args: Parameters<typeof points.drawOmikuji>[1]) => points.drawOmikuji(this.ctx, args);
 
-  // ---- 🛍️ ショップ（shop） ----
+  // ---- ショップ（shop） ----
   upsertShopItem = (guildId: string, item: shop.ShopItem) => shop.upsertShopItem(this.ctx, guildId, item);
   getShopItem = (guildId: string, itemId: string) => shop.getShopItem(this.ctx, guildId, itemId);
   listShopItems = (guildId: string) => shop.listShopItems(this.ctx, guildId);
@@ -145,12 +145,12 @@ export class Store {
   completeShopRoleGrant = (guildId: string, userId: string, itemId: string) =>
     shop.completeShopRoleGrant(this.ctx, guildId, userId, itemId);
 
-  // ---- 📮 サイト通知カーソル（site-notify） ----
+  // ---- サイト通知カーソル（site-notify） ----
   getSiteNotifyCursor = (kind: string) => siteNotify.getSiteNotifyCursor(this.ctx, kind);
   setSiteNotifyCursor = (kind: string, lastId: number) =>
     siteNotify.setSiteNotifyCursor(this.ctx, kind, lastId);
 
-  // ---- 🔊 読み上げ・辞書・監査（readaloud） ----
+  // ---- 読み上げ・辞書・監査（readaloud） ----
   getReadAloudSettings = (scope: string, scopeId: string) =>
     readaloud.getReadAloudSettings(this.ctx, scope, scopeId);
   getReadAloudSettingsRow = (scope: string, scopeId: string) =>
@@ -173,7 +173,7 @@ export class Store {
     readaloud.appendAuditLog(this.ctx, entry);
   listAuditLogs = (limit?: number) => readaloud.listAuditLogs(this.ctx, limit);
 
-  // ---- 📨 配送基盤（infra） ----
+  // ---- 配送基盤（infra） ----
   loadSession = (botId: string) => infra.loadSession(this.ctx, botId);
   getGatewaySessionRow = (botId: string) => infra.getGatewaySessionRow(this.ctx, botId);
   clearSession = (botId: string) => infra.clearSession(this.ctx, botId);
@@ -216,17 +216,17 @@ export class Store {
 }
 
 // ------------------------------------------
-// 💾 開く
+// 開く
 // ------------------------------------------
 
-// 💾 DB を開き、プラグマ設定と migration 適用までを行う。
+// DB を開き、プラグマ設定と migration 適用までを行う。
 // 既存 DB（本番）に対しては、記録済み migration は再実行されない。
 export function openDatabase(options: OpenOptions): Store {
   if (options.path !== ":memory:") {
     mkdirSync(dirname(options.path), { recursive: true });
   }
   const db = new Database(options.path);
-  // 💾 旧実装と同じプラグマ。接続は1本だけ使い、書き込みを直列化する。
+  // 旧実装と同じプラグマ。接続は1本だけ使い、書き込みを直列化する。
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");

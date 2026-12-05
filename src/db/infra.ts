@@ -1,12 +1,12 @@
 // ==========================================
-// 📨 配送基盤テーブルのアクセサ
+// 配送基盤テーブルのアクセサ
 // ==========================================
-// 📨 gateway_sessions / event_inbox / event_dead_letters /
+// gateway_sessions / event_inbox / event_dead_letters /
 // worker_instances / discord_operations / event_idempotency_keys
 // の読み書き。旧実装（Go の storage.go）の受け渡し手順を意味
 // そのままに移したもの。
 //
-// ⚠️ TS 単一構成では Gateway/Worker 分離が無くなるため、これらの
+// TS 単一構成では Gateway/Worker 分離が無くなるため、これらの
 // テーブルは新構成では使われなくなる見込み（DESIGN §3.3）。ただし
 // 既存 DB をそのまま読む互換のため、削除はせず読み書きを用意する。
 
@@ -22,19 +22,19 @@ import type {
 } from "./rows.js";
 
 // ------------------------------------------
-// 🔌 セッション（gateway_sessions）
+// セッション（gateway_sessions）
 // ------------------------------------------
 
 export interface GatewaySession {
   botId: string;
   sessionId: string;
   resumeGatewayUrl: string;
-  // 🔢 -1 は「セッションなし」を表す（実際のシーケンス 0 とは別物）
+  // -1 は「セッションなし」を表す（実際のシーケンス 0 とは別物）
   lastSequence: number;
   botUserId: string;
 }
 
-// 🔌 保存済みセッションを読む（旧 LoadSession 相当）。
+// 保存済みセッションを読む（旧 LoadSession 相当）。
 // 行が無ければ lastSequence = -1 の空セッションを返す。
 export function loadSession(ctx: DbContext, botId: string): GatewaySession {
   const row = ctx.db
@@ -52,7 +52,7 @@ export function loadSession(ctx: DbContext, botId: string): GatewaySession {
   };
 }
 
-// 🔌 セッション行をそのまま取得する（無ければ null）。
+// セッション行をそのまま取得する（無ければ null）。
 export function getGatewaySessionRow(ctx: DbContext, botId: string): GatewaySessionRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM gateway_sessions WHERE bot_id = ?").get(botId) as
@@ -61,7 +61,7 @@ export function getGatewaySessionRow(ctx: DbContext, botId: string): GatewaySess
   );
 }
 
-// 🔌 セッションを消去する（旧 ClearSession 相当）。
+// セッションを消去する（旧 ClearSession 相当）。
 export function clearSession(ctx: DbContext, botId: string): void {
   ctx.db
     .prepare(
@@ -71,7 +71,7 @@ export function clearSession(ctx: DbContext, botId: string): void {
 }
 
 // ------------------------------------------
-// 📨 イベント受付（event_inbox）
+// イベント受付（event_inbox）
 // ------------------------------------------
 
 export interface InboxEvent {
@@ -87,7 +87,7 @@ export interface InboxEvent {
   payloadJson: string;
 }
 
-// 📨 受信記録とシーケンスのチェックポイントを原子的にコミットする
+// 受信記録とシーケンスのチェックポイントを原子的にコミットする
 // （旧 RecordDispatch 相当）。イベントは重複を無視して記録する。
 export function recordDispatch(ctx: DbContext, session: GatewaySession, event: InboxEvent | null): void {
   const run = ctx.db.transaction(() => {
@@ -142,7 +142,7 @@ export function recordDispatch(ctx: DbContext, session: GatewaySession, event: I
   run();
 }
 
-// 📨 イベント行をそのまま取得する（無ければ null）。
+// イベント行をそのまま取得する（無ければ null）。
 export function getEventInboxRow(ctx: DbContext, eventId: string): EventInboxRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM event_inbox WHERE event_id = ?").get(eventId) as
@@ -151,7 +151,7 @@ export function getEventInboxRow(ctx: DbContext, eventId: string): EventInboxRow
   );
 }
 
-// 📨 Bot のイベントを状態で絞って新しい順に返す。
+// Bot のイベントを状態で絞って新しい順に返す。
 export function listEventInbox(
   ctx: DbContext,
   botId: string,
@@ -176,7 +176,7 @@ export interface ClaimedEvent {
   attempts: number;
 }
 
-// 📨 処理対象のイベントを1件確保する（旧 ClaimEvent 相当）。
+// 処理対象のイベントを1件確保する（旧 ClaimEvent 相当）。
 // リース切れで上限に達したものはデッドレター化し、同一 ordering_key
 // の古い未完了イベントがあるものは順序維持のため後回しにする。
 export function claimEvent(
@@ -234,7 +234,7 @@ export function claimEvent(
   return run();
 }
 
-// 📨 処理完了を記録する（旧 AckEvent 相当）。
+// 処理完了を記録する（旧 AckEvent 相当）。
 // リースが自分のものでなければ例外にする。
 export function ackEvent(ctx: DbContext, botId: string, eventId: string, token: string): void {
   const result = ctx.db
@@ -249,7 +249,7 @@ export function ackEvent(ctx: DbContext, botId: string, eventId: string, token: 
   }
 }
 
-// 📨 処理失敗を記録する（旧 NackEvent 相当）。
+// 処理失敗を記録する（旧 NackEvent 相当）。
 // 上限未満なら指数バックオフで pending に戻し、上限ならデッドレター化する。
 export function nackEvent(
   ctx: DbContext,
@@ -297,10 +297,10 @@ export function nackEvent(
 }
 
 // ------------------------------------------
-// 🗑️ デッドレター（event_dead_letters）
+// デッドレター（event_dead_letters）
 // ------------------------------------------
 
-// 🗑️ デッドレターを1件取得する（無ければ null）。
+// デッドレターを1件取得する（無ければ null）。
 export function getEventDeadLetter(ctx: DbContext, eventId: string): EventDeadLetterRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM event_dead_letters WHERE event_id = ?").get(eventId) as
@@ -309,7 +309,7 @@ export function getEventDeadLetter(ctx: DbContext, eventId: string): EventDeadLe
   );
 }
 
-// 🗑️ デッドレターを新しい順に返す。
+// デッドレターを新しい順に返す。
 export function listEventDeadLetters(ctx: DbContext, botId?: string): EventDeadLetterRow[] {
   if (botId !== undefined) {
     return ctx.db
@@ -321,7 +321,7 @@ export function listEventDeadLetters(ctx: DbContext, botId?: string): EventDeadL
     .all() as EventDeadLetterRow[];
 }
 
-// 🗑️ デッドレターを直接記録する。
+// デッドレターを直接記録する。
 export function insertEventDeadLetter(ctx: DbContext, letter: Omit<EventDeadLetterRow, "created_at">): void {
   ctx.db
     .prepare(
@@ -332,7 +332,7 @@ export function insertEventDeadLetter(ctx: DbContext, letter: Omit<EventDeadLett
 }
 
 // ------------------------------------------
-// 💓 ワーカー（worker_instances）
+// ワーカー（worker_instances）
 // ------------------------------------------
 
 export interface WorkerIdentity {
@@ -341,7 +341,7 @@ export interface WorkerIdentity {
   botId: string;
 }
 
-// 💓 ワーカーを登録する（旧 RegisterWorker 相当）。
+// ワーカーを登録する（旧 RegisterWorker 相当）。
 // 同じ instance_id が別の worker / bot で登録済みなら例外にする。
 export function registerWorker(ctx: DbContext, instanceId: string, worker: WorkerIdentity): void {
   const existing = ctx.db
@@ -360,7 +360,7 @@ export function registerWorker(ctx: DbContext, instanceId: string, worker: Worke
     .run(instanceId, worker.workerId, worker.role, worker.botId, stamp, stamp);
 }
 
-// 💓 ワーカーが登録済みで online かを返す（旧 IsWorkerRegistered 相当）。
+// ワーカーが登録済みで online かを返す（旧 IsWorkerRegistered 相当）。
 export function isWorkerRegistered(
   ctx: DbContext,
   instanceId: string,
@@ -376,7 +376,7 @@ export function isWorkerRegistered(
   return row.count === 1;
 }
 
-// 💓 ハートビートを更新する（旧 Heartbeat 相当）。未登録なら例外。
+// ハートビートを更新する（旧 Heartbeat 相当）。未登録なら例外。
 export function heartbeat(ctx: DbContext, instanceId: string, workerId: string, botId: string): void {
   const result = ctx.db
     .prepare(
@@ -389,7 +389,7 @@ export function heartbeat(ctx: DbContext, instanceId: string, workerId: string, 
   }
 }
 
-// 💓 Bot ごとの最新ハートビートを返す（旧 LatestWorkerHeartbeats 相当）。
+// Bot ごとの最新ハートビートを返す（旧 LatestWorkerHeartbeats 相当）。
 export function latestWorkerHeartbeats(ctx: DbContext): Map<string, string> {
   const rows = ctx.db
     .prepare(
@@ -400,7 +400,7 @@ export function latestWorkerHeartbeats(ctx: DbContext): Map<string, string> {
   return new Map(rows.map((row) => [row.bot_id, row.last_heartbeat]));
 }
 
-// 💓 ワーカー行をそのまま取得する（無ければ null）。
+// ワーカー行をそのまま取得する（無ければ null）。
 export function getWorkerInstance(ctx: DbContext, instanceId: string): WorkerInstanceRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM worker_instances WHERE instance_id = ?").get(instanceId) as
@@ -409,7 +409,7 @@ export function getWorkerInstance(ctx: DbContext, instanceId: string): WorkerIns
   );
 }
 
-// 💓 全ワーカーを返す。
+// 全ワーカーを返す。
 export function listWorkerInstances(ctx: DbContext): WorkerInstanceRow[] {
   return ctx.db
     .prepare("SELECT * FROM worker_instances ORDER BY instance_id")
@@ -417,10 +417,10 @@ export function listWorkerInstances(ctx: DbContext): WorkerInstanceRow[] {
 }
 
 // ------------------------------------------
-// 🔒 操作の冪等性（discord_operations）
+// 操作の冪等性（discord_operations）
 // ------------------------------------------
 
-// 🔒 operation_id をちょうど1回だけ確保する（旧 CreateOperation 相当）。
+// operation_id をちょうど1回だけ確保する（旧 CreateOperation 相当）。
 // 確保できたら true、既に存在したら false。
 export function createOperation(
   ctx: DbContext,
@@ -438,7 +438,7 @@ export function createOperation(
   return result.changes === 1;
 }
 
-// 🔒 操作の状態と応答参照を返す（旧 GetOperationResult 相当）。
+// 操作の状態と応答参照を返す（旧 GetOperationResult 相当）。
 export function getOperationResult(
   ctx: DbContext,
   id: string,
@@ -455,7 +455,7 @@ export function getOperationResult(
   return { status: row.status, responseRef: row.response_ref ?? "" };
 }
 
-// 🔒 操作行をそのまま取得する（無ければ null）。
+// 操作行をそのまま取得する（無ければ null）。
 export function getOperation(ctx: DbContext, operationId: string): DiscordOperationRow | null {
   return (
     (ctx.db
@@ -464,7 +464,7 @@ export function getOperation(ctx: DbContext, operationId: string): DiscordOperat
   );
 }
 
-// 🔒 操作の状態を更新する（旧 UpdateOperation 相当）。
+// 操作の状態を更新する（旧 UpdateOperation 相当）。
 export function updateOperation(
   ctx: DbContext,
   args: {
@@ -489,11 +489,11 @@ export function updateOperation(
 }
 
 // ------------------------------------------
-// 🔑 イベント冪等性キー（event_idempotency_keys）
+// イベント冪等性キー（event_idempotency_keys）
 // ------------------------------------------
 
-// 🔑 冪等性キーを記録する。
-// ⚠️ 旧実装ではこのテーブルへの書き手は存在せず、期限切れ掃除だけが
+// 冪等性キーを記録する。
+// 旧実装ではこのテーブルへの書き手は存在せず、期限切れ掃除だけが
 // 動いていた。ここでは将来の利用に備えた最小アクセサを用意する。
 export function putEventIdempotencyKey(
   ctx: DbContext,
@@ -510,7 +510,7 @@ export function putEventIdempotencyKey(
     .run(handlerKey, idempotencyKey, expiresAt, ctx.now());
 }
 
-// 🔑 冪等性キーが（期限内に）存在するかを返す。
+// 冪等性キーが（期限内に）存在するかを返す。
 export function hasEventIdempotencyKey(
   ctx: DbContext,
   handlerKey: string,
@@ -525,14 +525,14 @@ export function hasEventIdempotencyKey(
   return row.count > 0;
 }
 
-// 🔑 冪等性キー全件を返す。
+// 冪等性キー全件を返す。
 export function listEventIdempotencyKeys(ctx: DbContext): EventIdempotencyKeyRow[] {
   return ctx.db
     .prepare("SELECT * FROM event_idempotency_keys ORDER BY handler_key, idempotency_key")
     .all() as EventIdempotencyKeyRow[];
 }
 
-// 🔑 期限切れのキーを削除し、削除件数を返す。
+// 期限切れのキーを削除し、削除件数を返す。
 export function deleteExpiredEventIdempotencyKeys(ctx: DbContext): number {
   const result = ctx.db
     .prepare("DELETE FROM event_idempotency_keys WHERE expires_at < ?")
@@ -541,10 +541,10 @@ export function deleteExpiredEventIdempotencyKeys(ctx: DbContext): number {
 }
 
 // ------------------------------------------
-// 🗑️ 保持期限の掃除（旧 PruneExpiredEvents 相当）
+// 保持期限の掃除（旧 PruneExpiredEvents 相当）
 // ------------------------------------------
 
-// 🗑️ 保持期限を過ぎたイベントをデッドレター化してから削除する。
+// 保持期限を過ぎたイベントをデッドレター化してから削除する。
 // ACK されなかったイベントの本文を無期限に残さないための掃除で、
 // 削除した inbox 件数を返す。
 export function pruneExpiredEvents(ctx: DbContext, retentionHours: number): number {
@@ -564,7 +564,7 @@ export function pruneExpiredEvents(ctx: DbContext, retentionHours: number): numb
       .run(cutoff);
     ctx.db.prepare("UPDATE event_dead_letters SET payload_json = '{}' WHERE created_at < ?").run(cutoff);
     const deleted = ctx.db.prepare("DELETE FROM event_inbox WHERE received_at < ?").run(cutoff);
-    // 📝 旧実装と同じく、冪等性キーの期限切れ掃除もここで行う。
+    // 旧実装と同じく、冪等性キーの期限切れ掃除もここで行う。
     ctx.db.prepare("DELETE FROM event_idempotency_keys WHERE expires_at < ?").run(ctx.now());
     return deleted.changes;
   });

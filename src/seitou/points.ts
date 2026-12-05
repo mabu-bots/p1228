@@ -1,7 +1,7 @@
 // ==========================================
-// 🎮 星燈のポイント系コマンド（グループ b）
+// 星燈のポイント系コマンド（グループ b）
 // ==========================================
-// 🎮 game-config / omikuji / points / lottery / shop / buy。
+// game-config / omikuji / points / lottery / shop / buy。
 // 取引そのものは Phase 1 の DB 層（Store）が担い、ここは
 // インタラクションとの受け渡しと文言だけを持つ。文言は旧実装
 // （star-command-handler.ts）どおり。
@@ -15,10 +15,10 @@ import { replyEphemeral } from "./reply.js";
 import { addGuildRole } from "./discord-ops.js";
 
 // ------------------------------------------
-// 🎮 振り分け
+// 振り分け
 // ------------------------------------------
 
-// 🎮 グループ (b) のコマンドなら処理して true を返す。
+// グループ (b) のコマンドなら処理して true を返す。
 export async function handlePointsCommand(
   deps: SeitouDeps,
   interaction: ChatInputCommandInteraction,
@@ -32,7 +32,7 @@ export async function handlePointsCommand(
 
   if (name === "game-config") {
     // ------------------------------------------
-    // 🎮 ゲーム設定
+    // ゲーム設定
     // ------------------------------------------
     const current: GameConfig = gameConfigOf(deps.settings.getAll(guildId));
     for (const key of GAME_CONFIG_KEYS) {
@@ -43,7 +43,7 @@ export async function handlePointsCommand(
     message = formatGameConfigSummary(current);
   } else if (name === "omikuji") {
     // ------------------------------------------
-    // 🎴 おみくじ
+    // おみくじ
     // ------------------------------------------
     try {
       const fortune = deps.store.drawOmikuji({ guildId, userId, eventId });
@@ -57,7 +57,7 @@ export async function handlePointsCommand(
     message = `所持ポイント: **${balance} pt**`;
   } else if (name === "lottery") {
     // ------------------------------------------
-    // 🎲 抽選
+    // 抽選
     // ------------------------------------------
     const game = gameConfigOf(deps.settings.getAll(guildId));
     try {
@@ -76,7 +76,7 @@ export async function handlePointsCommand(
     }
   } else if (name === "shop" && interaction.options.getSubcommand() === "add") {
     // ------------------------------------------
-    // 🛍️ ショップ: 商品登録
+    // ショップ: 商品登録
     // ------------------------------------------
     const item = {
       itemId: interaction.options.getString("item_id", true),
@@ -88,7 +88,7 @@ export async function handlePointsCommand(
     message = `商品「${item.name}」を登録しました。`;
   } else if (name === "shop") {
     // ------------------------------------------
-    // 🛍️ ショップ: 一覧
+    // ショップ: 一覧
     // ------------------------------------------
     const items = deps.store.listShopItems(guildId);
     const shown = items.slice(0, 10);
@@ -98,7 +98,7 @@ export async function handlePointsCommand(
     if (items.length > shown.length) message += `\nほか ${items.length - shown.length} 件`;
   } else {
     // ------------------------------------------
-    // 🛍️ 購入
+    // 購入
     // ------------------------------------------
     const itemId = interaction.options.getString("item_id", true);
     let purchase;
@@ -112,7 +112,7 @@ export async function handlePointsCommand(
       message = `「${purchase.item.name}」は購入済みで、ロール付与も完了しています。残高: **${purchase.points.balance} pt**`;
     } else {
       try {
-        // 🔁 Discord のロール追加は冪等。/buy を再実行すると、未完了の
+        // Discord のロール追加は冪等。/buy を再実行すると、未完了の
         // 在庫アイテムの付与を再試行でき、再課金はされない。
         await addGuildRole(deps.client, guildId, userId, purchase.item.roleId);
         deps.store.completeShopRoleGrant(guildId, userId, itemId);
@@ -133,10 +133,10 @@ export async function handlePointsCommand(
 }
 
 // ------------------------------------------
-// 🎮 既知エラーの応答
+// 既知エラーの応答
 // ------------------------------------------
 
-// 🎮 既知のゲーム系エラーなら利用者向け文面で応答して true を返す。
+// 既知のゲーム系エラーなら利用者向け文面で応答して true を返す。
 async function replyKnownGameError(
   interaction: ChatInputCommandInteraction,
   error: unknown,

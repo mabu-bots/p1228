@@ -1,7 +1,7 @@
 // ==========================================
-// 🧪 読み上げコマンド定義のテスト
+// 読み上げコマンド定義のテスト
 // ==========================================
-// 💬 旧実装（workers/src/sync-commands.ts）の定義との一致を確認する。
+// 旧実装（workers/src/sync-commands.ts）の定義との一致を確認する。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { READ_ALOUD_COMMANDS } from "../src/readaloud/commands.js";

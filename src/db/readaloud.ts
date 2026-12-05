@@ -1,7 +1,7 @@
 // ==========================================
-// 🔊 読み上げ設定・辞書・監査ログのアクセサ
+// 読み上げ設定・辞書・監査ログのアクセサ
 // ==========================================
-// 🔊 read_aloud_settings / dictionaries / dictionary_entries /
+// read_aloud_settings / dictionaries / dictionary_entries /
 // audit_logs の読み書き。旧実装（Go の storage.go）の検証条件と
 // 監査ログ記録を意味そのままに移したもの。
 
@@ -14,12 +14,12 @@ import type {
 } from "./rows.js";
 
 // ------------------------------------------
-// 🧰 スコープの検証（旧 validScope 相当）
+// スコープの検証（旧 validScope 相当）
 // ------------------------------------------
 
 export type Scope = "global" | "guild" | "user";
 
-// 🧰 global は scope_id も "global" 固定。guild / user は ID 必須。
+// global は scope_id も "global" 固定。guild / user は ID 必須。
 export function validScope(scope: string, scopeId: string): boolean {
   return (
     (scope === "global" && scopeId === "global") ||
@@ -35,13 +35,13 @@ function normalizeScope(scope: string, scopeId: string): { scope: string; scopeI
 }
 
 // ------------------------------------------
-// 🔊 読み上げ設定
+// 読み上げ設定
 // ------------------------------------------
 
-// 🔊 未保存時の既定設定（旧実装と同じ JSON）。
+// 未保存時の既定設定（旧実装と同じ JSON）。
 export const DEFAULT_READ_ALOUD_SETTINGS = `{"enabled":false,"speed":1.0,"volume":1.0,"speaker_id":1}`;
 
-// 🔊 設定と revision を返す。未保存なら既定値と revision 0
+// 設定と revision を返す。未保存なら既定値と revision 0
 // （旧 GetReadAloudSettings 相当）。
 export function getReadAloudSettings(
   ctx: DbContext,
@@ -58,7 +58,7 @@ export function getReadAloudSettings(
   return { settingsJson: row.settings_json, revision: row.revision };
 }
 
-// 🔊 設定行をそのまま取得する（無ければ null）。
+// 設定行をそのまま取得する（無ければ null）。
 export function getReadAloudSettingsRow(
   ctx: DbContext,
   scope: string,
@@ -71,7 +71,7 @@ export function getReadAloudSettingsRow(
   );
 }
 
-// 🔊 設定を保存し、新しい revision を返す（旧 PutReadAloudSettings 相当）。
+// 設定を保存し、新しい revision を返す（旧 PutReadAloudSettings 相当）。
 // 検証条件（speed 0.5〜2.0、volume 0.0〜2.0、speaker_id 0〜100000）と
 // 監査ログへの記録も旧実装に合わせる。
 export function putReadAloudSettings(
@@ -131,7 +131,7 @@ export function putReadAloudSettings(
   return run();
 }
 
-// 🔊 設定行を削除し、既定値へ戻す（リセット用）。削除したかどうかを
+// 設定行を削除し、既定値へ戻す（リセット用）。削除したかどうかを
 // 返し、実際に消えたときだけ監査ログへ残す。
 export function deleteReadAloudSettings(
   ctx: DbContext,
@@ -157,10 +157,10 @@ export function deleteReadAloudSettings(
 }
 
 // ------------------------------------------
-// 📖 辞書
+// 辞書
 // ------------------------------------------
 
-// 📖 スコープの辞書ヘッダーを取得する（無ければ null）。
+// スコープの辞書ヘッダーを取得する（無ければ null）。
 export function getDictionary(ctx: DbContext, scope: string, scopeId: string): DictionaryRow | null {
   const s = normalizeScope(scope, scopeId);
   return (
@@ -170,7 +170,7 @@ export function getDictionary(ctx: DbContext, scope: string, scopeId: string): D
   );
 }
 
-// 📖 全辞書ヘッダーを返す。
+// 全辞書ヘッダーを返す。
 export function listDictionaries(ctx: DbContext): DictionaryRow[] {
   return ctx.db
     .prepare("SELECT * FROM dictionaries ORDER BY scope, scope_id")
@@ -183,7 +183,7 @@ export interface DictionaryEntry {
   reading: string;
 }
 
-// 📖 スコープの辞書エントリを単語順に返す（旧 ListDictionary 相当）。
+// スコープの辞書エントリを単語順に返す（旧 ListDictionary 相当）。
 export function listDictionaryEntries(
   ctx: DbContext,
   scope: string,
@@ -199,7 +199,7 @@ export function listDictionaryEntries(
   return rows.map((row) => ({ entryId: row.entry_id, word: row.word, reading: row.reading }));
 }
 
-// 📖 スコープの辞書エントリ全件を行のまま返す。
+// スコープの辞書エントリ全件を行のまま返す。
 export function listDictionaryEntryRows(
   ctx: DbContext,
   scope: string,
@@ -211,7 +211,7 @@ export function listDictionaryEntryRows(
     .all(s.scope, s.scopeId) as DictionaryEntryRow[];
 }
 
-// 📖 辞書エントリを追加・更新する（旧 PutDictionaryEntry 相当）。
+// 辞書エントリを追加・更新する（旧 PutDictionaryEntry 相当）。
 // 辞書ヘッダーが無ければ作り、revision を進め、監査ログに残す。
 export function putDictionaryEntry(
   ctx: DbContext,
@@ -266,7 +266,7 @@ export function putDictionaryEntry(
   run();
 }
 
-// 📖 辞書エントリを削除する。
+// 辞書エントリを削除する。
 export function deleteDictionaryEntry(
   ctx: DbContext,
   scope: string,
@@ -280,10 +280,10 @@ export function deleteDictionaryEntry(
 }
 
 // ------------------------------------------
-// 📝 監査ログ
+// 監査ログ
 // ------------------------------------------
 
-// 📝 監査ログを1件追加し、採番された id を返す。
+// 監査ログを1件追加し、採番された id を返す。
 export function appendAuditLog(
   ctx: DbContext,
   entry: { actor: string; action: string; target?: string; detailsJson?: string },
@@ -296,7 +296,7 @@ export function appendAuditLog(
   return Number(result.lastInsertRowid);
 }
 
-// 📝 監査ログを新しい順に返す（件数指定可）。
+// 監査ログを新しい順に返す（件数指定可）。
 export function listAuditLogs(ctx: DbContext, limit = 100): AuditLogRow[] {
   return ctx.db
     .prepare("SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?")

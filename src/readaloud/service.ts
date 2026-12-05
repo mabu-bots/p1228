@@ -1,14 +1,14 @@
 // ==========================================
-// 🔊 読み上げ音声サービス（セッション・再生）
+// 読み上げ音声サービス（セッション・再生）
 // ==========================================
-// 🔊 Guild ごとの Voice セッションを保持し、/join /leave /say と
+// Guild ごとの Voice セッションを保持し、/join /leave /say と
 // メッセージ自動読み上げを担う（旧 Worker の ReadAloudVoiceService
 // の再実装。旧構成の Gateway 中継アダプタは廃止し、discord.js の
 // voiceAdapterCreator で直接接続する）。
 // 設定解決・辞書・キュー・合成は専用モジュールへ分離してあり、
 // ここは Discord の音声接続と再生の調停に専念する。
 //
-// ⚠️ 実音声の再生（DAVE / UDP / Opus の実地確認）は現行本番でも
+// 実音声の再生（DAVE / UDP / Opus の実地確認）は現行本番でも
 // 未検証の領域（DESIGN §6-3）。ここではコードとして再生可能な
 // 形にするところまでを到達点とする。
 
@@ -35,58 +35,58 @@ import { resolveReadAloudSettings, type ReadAloudSettings } from "./settings.js"
 import type { VoiceTranscriber } from "./transcribe.js";
 
 // ------------------------------------------
-// 🧩 セッションと依存
+// セッションと依存
 // ------------------------------------------
 
 interface GuildVoiceSession {
-  // 🔊 @discordjs/voice の接続
+  // @discordjs/voice の接続
   connection: VoiceConnection;
-  // 🔊 再生プレイヤー
+  // 再生プレイヤー
   player: AudioPlayer;
-  // 🔊 接続先チャンネル ID
+  // 接続先チャンネル ID
   channelId: string;
-  // 📥 この Guild の読み上げキュー
+  // この Guild の読み上げキュー
   queue: SpeechQueue;
-  // 🗣️ 音声受信が可能な接続か（selfDeaf=false で接続したか）
+  // 音声受信が可能な接続か（selfDeaf=false で接続したか）
   receiveAudio: boolean;
 }
 
 export interface ReadAloudServiceDeps {
-  // 🤖 Bot の識別子（ログ用。read_aloud_a / read_aloud_b）
+  // Bot の識別子（ログ用。read_aloud_a / read_aloud_b）
   botId: BotId;
-  // 💾 DB 層（設定・辞書の読み取り）
+  // DB 層（設定・辞書の読み取り）
   store: Store;
-  // 🎙️ キャッシュつき合成
+  // キャッシュつき合成
   synthesizer: AudioSynthesizer;
-  // 🗣️ 文字起こし（エンジン未設定なら null）
+  // 文字起こし（エンジン未設定なら null）
   transcriber: VoiceTranscriber | null;
 }
 
-// 🔢 /say の本文上限はコマンド定義側（1,000字）で担保するが、
+// /say の本文上限はコマンド定義側（1,000字）で担保するが、
 // 自動読み上げの本文はここで旧実装と同じ5,000字に丸める。
 const MAX_SPEECH_CHARS = 5_000;
 
 // ------------------------------------------
-// 🔊 サービス本体
+// サービス本体
 // ------------------------------------------
 
 export class ReadAloudVoiceService {
   private readonly sessions = new Map<string, GuildVoiceSession>();
-  // 🎙️ 話者一覧のキャッシュ（エンジンへの問い合わせを抑える）
+  // 話者一覧のキャッシュ（エンジンへの問い合わせを抑える）
   private speakersCache: { speakers: SpeakerStyle[]; fetchedAt: number } | null = null;
 
   constructor(private readonly deps: ReadAloudServiceDeps) {}
 
   // ------------------------------------------
-  // ⚙️ 設定・辞書・話者（コマンド層からの操作）
+  // 設定・辞書・話者（コマンド層からの操作）
   // ------------------------------------------
 
-  // ⚙️ 合成済みの設定を返す（表示用）。
+  // 合成済みの設定を返す（表示用）。
   resolvedSettings(guildId: string, userId?: string): ReadAloudSettings {
     return resolveReadAloudSettings(this.deps.store, guildId, userId).settings;
   }
 
-  // ⚙️ スコープの設定を更新する。未指定の項目はそのスコープで解決した
+  // スコープの設定を更新する。未指定の項目はそのスコープで解決した
   // 現在値（global→guild→user 合成）を引き継ぎ、完全な設定として
   // 保存する（DB 層が範囲検証と監査ログを行う）。
   updateSettings(args: {
@@ -103,13 +103,13 @@ export class ReadAloudVoiceService {
     return next;
   }
 
-  // ⚙️ スコープの設定行を削除し、既定値（と上位スコープ）へ戻す。
+  // スコープの設定行を削除し、既定値（と上位スコープ）へ戻す。
   resetSettings(args: { scope: "guild" | "user"; guildId: string; userId: string; actor: string }): boolean {
     const scopeId = args.scope === "guild" ? args.guildId : args.userId;
     return this.deps.store.deleteReadAloudSettings(args.scope, scopeId, args.actor);
   }
 
-  // 📖 辞書エントリを追加・更新する（DB 層が検証と監査ログを行う）。
+  // 辞書エントリを追加・更新する（DB 層が検証と監査ログを行う）。
   addDictionaryEntry(args: {
     scope: "guild" | "user";
     guildId: string;
@@ -128,7 +128,7 @@ export class ReadAloudVoiceService {
     });
   }
 
-  // 📖 辞書エントリを削除する。削除前の有無を返す。
+  // 辞書エントリを削除する。削除前の有無を返す。
   removeDictionaryEntry(args: {
     scope: "guild" | "user";
     guildId: string;
@@ -142,7 +142,7 @@ export class ReadAloudVoiceService {
     return true;
   }
 
-  // 📖 スコープの辞書エントリ一覧を返す。
+  // スコープの辞書エントリ一覧を返す。
   listDictionaryEntries(args: {
     scope: "guild" | "user";
     guildId: string;
@@ -152,7 +152,7 @@ export class ReadAloudVoiceService {
     return this.deps.store.listDictionaryEntries(args.scope, scopeId);
   }
 
-  // 🎙️ 話者一覧（10分キャッシュ）。エンジン停止時は例外にする。
+  // 話者一覧（10分キャッシュ）。エンジン停止時は例外にする。
   async listSpeakers(): Promise<SpeakerStyle[]> {
     const now = Date.now();
     if (this.speakersCache && now - this.speakersCache.fetchedAt < 10 * 60_000) {
@@ -163,23 +163,23 @@ export class ReadAloudVoiceService {
     return speakers;
   }
 
-  // 🎙️ 話者 ID から表示名を作る（一覧に無ければ ID のみ）。
+  // 話者 ID から表示名を作る（一覧に無ければ ID のみ）。
   async speakerLabel(speakerId: number): Promise<string> {
     try {
       const speakers = await this.listSpeakers();
       const found = speakers.find((speaker) => speaker.id === speakerId);
       if (found) return `${found.character}（${found.style}） [ID: ${speakerId}]`;
     } catch {
-      // 🎙️ エンジン停止時は ID 表示に落とす。
+      // エンジン停止時は ID 表示に落とす。
     }
     return `ID: ${speakerId}`;
   }
 
   // ------------------------------------------
-  // 🔊 接続・退出
+  // 接続・退出
   // ------------------------------------------
 
-  // 🔊 指定チャンネルへ接続する。既存セッションがあれば先に退出する
+  // 指定チャンネルへ接続する。既存セッションがあれば先に退出する
   // （旧実装と同じ）。Ready までの待機はイベントループを塞がない
   // よう非同期で行い、タイムアウトしたらセッションを破棄する。
   async join(
@@ -190,7 +190,7 @@ export class ReadAloudVoiceService {
   ): Promise<void> {
     if (!guildId || !channelId) throw new Error("guild_id and channel_id are required");
     await this.leave(guildId);
-    // 🗣️ 文字起こしが有効な Guild では、最初から受信可能な形で
+    // 文字起こしが有効な Guild では、最初から受信可能な形で
     // 接続する（selfDeaf=true では音声を受信できないため）。
     const receiveAudio = options?.receiveAudio ?? this.transcriptionConfig(guildId).enabled;
     const connection = joinVoiceChannel({
@@ -199,7 +199,7 @@ export class ReadAloudVoiceService {
       adapterCreator,
       selfDeaf: !receiveAudio,
       selfMute: false,
-      // 🔐 @discordjs/voice の DAVE 暗号化は既定で有効。無効にしないこと。
+      // @discordjs/voice の DAVE 暗号化は既定で有効。無効にしないこと。
     });
     const player = createAudioPlayer();
     connection.subscribe(player);
@@ -230,7 +230,7 @@ export class ReadAloudVoiceService {
       }
     });
     connection.on(VoiceConnectionStatus.Disconnected, () => {
-      // 🔄 一時的な切断は再接続を試み、失敗したら破棄する
+      // 一時的な切断は再接続を試み、失敗したら破棄する
       // （@discordjs/voice の標準的な回復手順）。
       void (async () => {
         try {
@@ -261,7 +261,7 @@ export class ReadAloudVoiceService {
           guild_id: guildId,
           channel_id: channelId,
         });
-        // 🗣️ 文字起こしが有効な Guild では接続のたびに受信を再開する。
+        // 文字起こしが有効な Guild では接続のたびに受信を再開する。
         const transcription = this.transcriptionConfig(guildId);
         if (transcription.enabled && transcription.channelId && session.receiveAudio) {
           this.deps.transcriber?.start(guildId, connection, transcription.channelId);
@@ -280,7 +280,7 @@ export class ReadAloudVoiceService {
       });
   }
 
-  // 🔊 退出する。セッションが無ければ何もしない（旧実装と同じ）。
+  // 退出する。セッションが無ければ何もしない（旧実装と同じ）。
   async leave(guildId: string): Promise<void> {
     const session = this.sessions.get(guildId);
     if (!session) return;
@@ -292,20 +292,20 @@ export class ReadAloudVoiceService {
     logger.info("voice_left", { bot_id: this.deps.botId, guild_id: guildId });
   }
 
-  // 🔊 接続中かどうか（Ready 状態のみ true。旧実装と同じ）。
+  // 接続中かどうか（Ready 状態のみ true。旧実装と同じ）。
   isConnected(guildId: string): boolean {
     const session = this.sessions.get(guildId);
     return session?.connection.state.status === VoiceConnectionStatus.Ready;
   }
 
-  // 🔊 接続中チャンネルの ID（無ければ null）。自動退出の判定用。
+  // 接続中チャンネルの ID（無ければ null）。自動退出の判定用。
   sessionChannelId(guildId: string): string | null {
     return this.sessions.get(guildId)?.channelId ?? null;
   }
 
-  // 🔊 Bot だけになったら退出する。イベント層が数えた「Bot 以外の
+  // Bot だけになったら退出する。イベント層が数えた「Bot 以外の
   // 人数」が 0 のときに呼ぶ想定。
-  // 📌 旧 Worker には無かった挙動で、放置された接続を残さないために
+  // 旧 Worker には無かった挙動で、放置された接続を残さないために
   // 再実装で追加した（パリティ差異として記録する）。
   async leaveIfAlone(guildId: string, nonBotMemberCount: number): Promise<void> {
     if (nonBotMemberCount > 0) return;
@@ -315,10 +315,10 @@ export class ReadAloudVoiceService {
   }
 
   // ------------------------------------------
-  // 🔊 読み上げ
+  // 読み上げ
   // ------------------------------------------
 
-  // 🔊 文章をキューへ追加する。未接続・空文・上限は例外にする
+  // 文章をキューへ追加する。未接続・空文・上限は例外にする
   // （文言は旧実装と一致させてある）。
   async speak(
     guildId: string,
@@ -338,7 +338,7 @@ export class ReadAloudVoiceService {
     session.queue.enqueue(item);
   }
 
-  // 🔊 メッセージの自動読み上げ判定。接続中かつ設定で有効な場合のみ
+  // メッセージの自動読み上げ判定。接続中かつ設定で有効な場合のみ
   // キューへ積む（旧実装の maybeReadMessage と同じ）。
   async maybeReadMessage(guildId: string, userId: string | undefined, text: string): Promise<void> {
     if (!guildId || !text.trim() || !this.sessions.has(guildId)) return;
@@ -348,10 +348,10 @@ export class ReadAloudVoiceService {
   }
 
   // ------------------------------------------
-  // 🗣️ 文字起こし
+  // 文字起こし
   // ------------------------------------------
 
-  // 🗣️ Guild スコープに保存された文字起こし設定を返す。
+  // Guild スコープに保存された文字起こし設定を返す。
   transcriptionConfig(guildId: string): { enabled: boolean; channelId: string | null } {
     const settings = resolveReadAloudSettings(this.deps.store, guildId).settings;
     return {
@@ -360,7 +360,7 @@ export class ReadAloudVoiceService {
     };
   }
 
-  // 🗣️ 文字起こしを開始する。未接続なら呼び出し側で接続してから
+  // 文字起こしを開始する。未接続なら呼び出し側で接続してから
   // 呼ぶ前提。受信不可の接続（selfDeaf）で接続中なら、同じ
   // チャンネルへ受信可能な形で接続し直す。
   async startTranscription(args: {
@@ -385,13 +385,13 @@ export class ReadAloudVoiceService {
     });
     if (!session.receiveAudio) {
       await this.join(args.guildId, session.channelId, args.adapterCreator, { receiveAudio: true });
-      // 📌 join 側の Ready ハンドラが設定を見て受信を開始する。
+      // join 側の Ready ハンドラが設定を見て受信を開始する。
       return;
     }
     this.deps.transcriber.start(args.guildId, session.connection, args.textChannelId);
   }
 
-  // 🗣️ 文字起こしを停止する（設定も無効化する）。
+  // 文字起こしを停止する（設定も無効化する）。
   stopTranscription(guildId: string, actor: string): void {
     this.deps.transcriber?.stop(guildId);
     this.updateSettings({
@@ -403,16 +403,16 @@ export class ReadAloudVoiceService {
     });
   }
 
-  // 🗣️ 現在の文字起こし状態（コマンドの status 表示用）。
+  // 現在の文字起こし状態（コマンドの status 表示用）。
   transcriptionActive(guildId: string): boolean {
     return this.deps.transcriber?.isActive(guildId) ?? false;
   }
 
   // ------------------------------------------
-  // 🔊 再生（キューからの呼び出し）
+  // 再生（キューからの呼び出し）
   // ------------------------------------------
 
-  // 🔊 1件を合成して再生し、終了まで待つ。設定と辞書はこの時点で
+  // 1件を合成して再生し、終了まで待つ。設定と辞書はこの時点で
   // 読み直し、revision をキャッシュキーへ合成する（旧実装と同じ）。
   private async playItem(
     guildId: string,

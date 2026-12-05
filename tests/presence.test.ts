@@ -1,7 +1,7 @@
 // ==========================================
-// 🧪 プレゼンス・サイクルのテスト
+// プレゼンス・サイクルのテスト
 // ==========================================
-// 🧪 境界アラインの検証が中心。FakeClock でタイマーをモックし、
+// 境界アラインの検証が中心。FakeClock でタイマーをモックし、
 // 「送信が分の境界の 200ms 前に、その境界時点の値で」行われること、
 // 障害表示の優先、READY / RESUMED / 切断での起点の扱いを確認する。
 import assert from "node:assert/strict";
@@ -19,7 +19,7 @@ import {
 } from "../src/presence.js";
 
 // ------------------------------------------
-// 🕐 テスト用時計（タイマーを手動で進める）
+// テスト用時計（タイマーを手動で進める）
 // ------------------------------------------
 class FakeClock implements PresenceClock {
   private current: number;
@@ -66,7 +66,7 @@ class FakeClock implements PresenceClock {
   }
 }
 
-// 📡 送信を記録する受け口（送信時刻は FakeClock の現在時刻）
+// 送信を記録する受け口（送信時刻は FakeClock の現在時刻）
 interface SentRecord {
   at: number;
   activity: PresenceActivity;
@@ -85,7 +85,7 @@ function recorder(clock: FakeClock): { sent: SentRecord[]; send: (a: PresenceAct
 const MIN = 60_000;
 
 // ------------------------------------------
-// 🧮 純粋関数
+// 純粋関数
 // ------------------------------------------
 
 test("formatElapsedMinutes: formats minutes only under an hour", () => {
@@ -131,7 +131,7 @@ test("nextPresenceSend: leads the next boundary by PRESENCE_SEND_LEAD_MS", () =>
 });
 
 test("nextPresenceSend: advances a whole minute when the lead has already passed", () => {
-  // ⚠️ 境界まで 200ms を切っている場合は翌分へ前進する（即時発火の
+  // 境界まで 200ms を切っている場合は翌分へ前進する（即時発火の
   // 連打による Gateway レート制限事故の再発防止）。
   const { sendAt, boundary } = nextPresenceSend(119_900); // 00:01:59.900
   assert.equal(boundary, 180_000);
@@ -139,7 +139,7 @@ test("nextPresenceSend: advances a whole minute when the lead has already passed
 });
 
 // ------------------------------------------
-// 🎮 境界アライン（本体）
+// 境界アライン（本体）
 // ------------------------------------------
 
 test("cycle: sends the boundary value exactly 200ms before each minute boundary", () => {
@@ -153,7 +153,7 @@ test("cycle: sends the boundary value exactly 200ms before each minute boundary"
   });
 
   cycle.markReady();
-  // 🚀 READY 直後は現在値を即時適用する
+  // READY 直後は現在値を即時適用する
   assert.equal(sent.length, 1);
   assert.equal(sent[0].at, 30_000);
   assert.deepEqual(sent[0].activity, {
@@ -226,7 +226,7 @@ test("cycle: all bots flip phase together regardless of their READY times", () =
   clock.advance(44_800); // → 00:01:59.800（境界 120_000 の先行送信）
   const lastA = a.sent[a.sent.length - 1];
   const lastB = b.sent[b.sent.length - 1];
-  // 📌 同じ境界では同じ位相（偶数=経過時間）。経過の値だけ起点差ぶん違う。
+  // 同じ境界では同じ位相（偶数=経過時間）。経過の値だけ起点差ぶん違う。
   assert.equal(lastA.at, 120_000 - PRESENCE_SEND_LEAD_MS);
   assert.equal(lastB.at, 120_000 - PRESENCE_SEND_LEAD_MS);
   assert.equal(lastA.activity.name, "星燈 | サーバーを見守り中 1分");
@@ -234,7 +234,7 @@ test("cycle: all bots flip phase together regardless of their READY times", () =
 });
 
 // ------------------------------------------
-// 🚨 障害表示の優先
+// 障害表示の優先
 // ------------------------------------------
 
 test("cycle: failure display overrides the rotation and stops boundary sends", () => {
@@ -261,7 +261,7 @@ test("cycle: failure display overrides the rotation and stops boundary sends", (
   clock.advance(3 * MIN);
   assert.equal(sent.length, beforeFailure + 1);
 
-  // 🔄 復旧したら現在値で即時適用し、境界送信が再開する
+  // 復旧したら現在値で即時適用し、境界送信が再開する
   cycle.setFailed(false);
   assert.equal(sent.length, beforeFailure + 2);
   assert.equal(sent[sent.length - 1].activity.type, ActivityType.Playing);
@@ -291,7 +291,7 @@ test("cycle: setFailed with the same state does not resend", () => {
 });
 
 // ------------------------------------------
-// 🔌 READY / RESUMED / 切断と起点
+// READY / RESUMED / 切断と起点
 // ------------------------------------------
 
 test("cycle: disconnect discards the start; the next READY recounts elapsed", () => {
@@ -312,7 +312,7 @@ test("cycle: disconnect discards the start; the next READY recounts elapsed", ()
   clock.advance(5 * MIN); // → 00:07:30
   assert.equal(sent.length, atDisconnect);
 
-  // 🚀 再 READY で起点は数え直し（境界 480_000 の値が 0分 になる）
+  // 再 READY で起点は数え直し（境界 480_000 の値が 0分 になる）
   cycle.markReady();
   clock.advance(29_800); // → 00:07:59.800
   const last = sent[sent.length - 1];
@@ -331,7 +331,7 @@ test("cycle: RESUMED keeps the original start", () => {
   });
   cycle.markReady();
   clock.advance(90_000); // → 00:02:00
-  // 🔄 RESUMED（起点は保持される）→ 現在値を即時適用する
+  // RESUMED（起点は保持される）→ 現在値を即時適用する
   cycle.markResumed();
   const resumed = sent[sent.length - 1];
   assert.equal(resumed.at, 120_000);

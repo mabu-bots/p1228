@@ -1,7 +1,7 @@
 // ==========================================
-// 🔊 星燈のVC自動生成（グループ c）
+// 星燈のVC自動生成（グループ c）
 // ==========================================
-// 🔊 /vc-auto のコマンド処理と、音声イベントに連動する一時 VC の
+// /vc-auto のコマンド処理と、音声イベントに連動する一時 VC の
 // 生成・削除・残存掃除。旧実装（star-vc-auto.ts）の挙動をそのまま
 // 移す。設定は `vcauto.lobbies` / `vcauto.temps` に保存する。
 
@@ -14,7 +14,7 @@ import { createGuildChannel, deleteGuildChannel, isNotFoundError, moveGuildMembe
 import { replyEphemeral } from "./reply.js";
 
 // ------------------------------------------
-// 🔊 型
+// 型
 // ------------------------------------------
 
 export interface VcAutoLobby {
@@ -27,7 +27,7 @@ export interface VcAutoTemp {
   owner_id: string;
 }
 
-// 🔊 一時 VC の名前（「<名前>のVC」。名前が空なら「専用VC」）。
+// 一時 VC の名前（「<名前>のVC」。名前が空なら「専用VC」）。
 export function tempVoiceChannelName(username: string): string {
   const cleaned = username.replace(/\s+/g, " ").trim().slice(0, 80);
   return cleaned ? `${cleaned}のVC` : "専用VC";
@@ -42,10 +42,10 @@ function tempsOf(settings: StarSettingsMap): VcAutoTemp[] {
 }
 
 // ------------------------------------------
-// 🔊 コマンド処理
+// コマンド処理
 // ------------------------------------------
 
-// 🔊 グループ (c) のコマンドなら処理して true を返す。
+// グループ (c) のコマンドなら処理して true を返す。
 export async function handleVcAutoCommand(
   deps: SeitouDeps,
   interaction: ChatInputCommandInteraction,
@@ -89,10 +89,10 @@ export async function handleVcAutoCommand(
 }
 
 // ------------------------------------------
-// 🗑️ 一時 VC の削除
+// 一時 VC の削除
 // ------------------------------------------
 
-// 🗑️ 一時VCを削除する。成功（または既に存在しない）場合は記録から
+// 一時VCを削除する。成功（または既に存在しない）場合は記録から
 // 取り除いた配列を返し、削除できなかった場合は元の配列をそのまま
 // 返す（記録を残し、次回の掃除で再試行する）。
 async function deleteVcAutoTemp(
@@ -111,7 +111,7 @@ async function deleteVcAutoTemp(
   }
 }
 
-// 🧹 残存掃除: 過去の失敗で空のまま残った一時VCを、再起動を待たずに
+// 残存掃除: 過去の失敗で空のまま残った一時VCを、再起動を待たずに
 // 音声イベントのタイミングで回収する。所有者がロビーにいる一時VCは、
 // 移動が音声イベントとして未着の可能性があるため対象にしない。
 async function sweepVcAutoTemps(
@@ -137,10 +137,10 @@ async function sweepVcAutoTemps(
 }
 
 // ------------------------------------------
-// 🔊 音声イベント連動
+// 音声イベント連動
 // ------------------------------------------
 
-// 🔊 ロビー参加での生成、空になった一時 VC の削除、残存掃除を行う。
+// ロビー参加での生成、空になった一時 VC の削除、残存掃除を行う。
 export async function handleVcAutoVoice(
   deps: SeitouDeps,
   guildId: string,
@@ -153,7 +153,7 @@ export async function handleVcAutoVoice(
   let temps = tempsOf(settings);
   let tempsDirty = false;
 
-  // 👋 ロビーへ参加したら一時VCを作って移動する。
+  // ロビーへ参加したら一時VCを作って移動する。
   if (newChannel && newChannel !== oldChannel) {
     const lobby = lobbies.find((entry) => entry.lobby_id === newChannel);
     if (lobby && !temps.some((entry) => entry.owner_id === userId)) {
@@ -172,7 +172,7 @@ export async function handleVcAutoVoice(
           await moveGuildMember(deps.client, guildId, userId, created.id);
           logger.info("vcauto_channel_created", { guild_id: guildId, user_id: userId, channel_id: created.id });
         } catch (moveError) {
-          // 🗑️ 作成はできたが移動できなかった場合は、その場で削除して
+          // 作成はできたが移動できなかった場合は、その場で削除して
           // 回収する。削除もできなければ記録を残し、次回の掃除
           // （音声イベント時・GuildCreate 時）で回収する。
           logger.warn("vcauto_move_failed", {
@@ -195,7 +195,7 @@ export async function handleVcAutoVoice(
           channel_id: createdId,
           error: errorMessage(error),
         });
-        // 📝 作成後に記録できなかったチャンネルも、可能な範囲で回収を試みる。
+        // 作成後に記録できなかったチャンネルも、可能な範囲で回収を試みる。
         if (createdId) {
           const remaining = await deleteVcAutoTemp(deps, guildId, temps, createdId);
           if (remaining !== temps) {
@@ -207,7 +207,7 @@ export async function handleVcAutoVoice(
     }
   }
 
-  // 🗑️ 一時VCが空になったら削除する（退出・移動の両方を対象にする）。
+  // 一時VCが空になったら削除する（退出・移動の両方を対象にする）。
   if (oldChannel && oldChannel !== newChannel && temps.some((entry) => entry.channel_id === oldChannel)) {
     if (deps.state.countOccupants(guildId, oldChannel) === 0) {
       const remaining = await deleteVcAutoTemp(deps, guildId, temps, oldChannel);
@@ -219,7 +219,7 @@ export async function handleVcAutoVoice(
     }
   }
 
-  // 🧹 残存掃除: このイベントに関係しない空の一時VCを回収する。
+  // 残存掃除: このイベントに関係しない空の一時VCを回収する。
   const swept = await sweepVcAutoTemps(
     deps,
     guildId,
@@ -235,7 +235,7 @@ export async function handleVcAutoVoice(
   if (tempsDirty) deps.settings.set(guildId, "vcauto.temps", temps);
 }
 
-// 🧹 再起動後（GuildCreate 時）に残った空の一時VCを掃除する。
+// 再起動後（GuildCreate 時）に残った空の一時VCを掃除する。
 export async function cleanupStaleTemps(deps: SeitouDeps, guildId: string): Promise<void> {
   try {
     const settings = deps.settings.getAll(guildId);
@@ -251,7 +251,7 @@ export async function cleanupStaleTemps(deps: SeitouDeps, guildId: string): Prom
         await deleteGuildChannel(deps.client, temp.channel_id);
         logger.info("vcauto_stale_channel_deleted", { guild_id: guildId, channel_id: temp.channel_id });
       } catch (error) {
-        // 🗑️ 既に削除済みなら掃除完了として扱い、それ以外は次回に再試行する。
+        // 既に削除済みなら掃除完了として扱い、それ以外は次回に再試行する。
         if (isNotFoundError(error)) continue;
         logger.warn("vcauto_cleanup_failed", {
           guild_id: guildId,
