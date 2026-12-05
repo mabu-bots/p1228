@@ -85,12 +85,14 @@ export class Store {
     core.putAudioEngineSettings(this.ctx, engineId, configJson);
 
   // ---- 機能設定（features） ----
-  getGuildFeatureSettings = (guildId: string) => features.getGuildFeatureSettings(this.ctx, guildId);
+  getGuildFeatureSettings = (guildId: string) =>
+    features.getGuildFeatureSettings(this.ctx, guildId);
   setGuildFeatureSetting = (guildId: string, key: string, valueJson: string) =>
     features.setGuildFeatureSetting(this.ctx, guildId, key, valueJson);
   deleteGuildFeatureSetting = (guildId: string, key: string) =>
     features.deleteGuildFeatureSetting(this.ctx, guildId, key);
-  listGuildFeatureSettings = (guildId: string) => features.listGuildFeatureSettings(this.ctx, guildId);
+  listGuildFeatureSettings = (guildId: string) =>
+    features.listGuildFeatureSettings(this.ctx, guildId);
   addGuildBlacklist = (guildId: string, userId: string, reason: string) =>
     features.addGuildBlacklist(this.ctx, guildId, userId, reason);
   removeGuildBlacklist = (guildId: string, userId: string) =>
@@ -98,7 +100,8 @@ export class Store {
   isGuildBlacklisted = (guildId: string, userId: string) =>
     features.isGuildBlacklisted(this.ctx, guildId, userId);
   listGuildBlacklist = (guildId: string) => features.listGuildBlacklist(this.ctx, guildId);
-  setStickyMessage = (sticky: features.StickyMessage) => features.setStickyMessage(this.ctx, sticky);
+  setStickyMessage = (sticky: features.StickyMessage) =>
+    features.setStickyMessage(this.ctx, sticky);
   getStickyMessage = (guildId: string, channelId: string) =>
     features.getStickyMessage(this.ctx, guildId, channelId);
   listStickyMessages = (guildId: string) => features.listStickyMessages(this.ctx, guildId);
@@ -119,27 +122,32 @@ export class Store {
   listPointAccounts = (guildId: string) => points.listPointAccounts(this.ctx, guildId);
   listPointLedger = (guildId: string, userId: string, limit?: number) =>
     points.listPointLedger(this.ctx, guildId, userId, limit);
-  getPointLedgerByEventKey = (eventKey: string) => points.getPointLedgerByEventKey(this.ctx, eventKey);
+  getPointLedgerByEventKey = (eventKey: string) =>
+    points.getPointLedgerByEventKey(this.ctx, eventKey);
   getStarFeatureAction = (eventKey: string) => points.getStarFeatureAction(this.ctx, eventKey);
   putStarFeatureAction = (eventKey: string, resultJson: string) =>
     points.putStarFeatureAction(this.ctx, eventKey, resultJson);
   earnPoints = (args: Parameters<typeof points.earnPoints>[1]) => points.earnPoints(this.ctx, args);
-  drawLottery = (args: Parameters<typeof points.drawLottery>[1]) => points.drawLottery(this.ctx, args);
+  drawLottery = (args: Parameters<typeof points.drawLottery>[1]) =>
+    points.drawLottery(this.ctx, args);
   getOmikujiDraw = (guildId: string, userId: string, drawDate: string) =>
     points.getOmikujiDraw(this.ctx, guildId, userId, drawDate);
   listOmikujiDraws = (guildId: string, userId: string) =>
     points.listOmikujiDraws(this.ctx, guildId, userId);
-  drawOmikuji = (args: Parameters<typeof points.drawOmikuji>[1]) => points.drawOmikuji(this.ctx, args);
+  drawOmikuji = (args: Parameters<typeof points.drawOmikuji>[1]) =>
+    points.drawOmikuji(this.ctx, args);
 
   // ---- ショップ（shop） ----
-  upsertShopItem = (guildId: string, item: shop.ShopItem) => shop.upsertShopItem(this.ctx, guildId, item);
+  upsertShopItem = (guildId: string, item: shop.ShopItem) =>
+    shop.upsertShopItem(this.ctx, guildId, item);
   getShopItem = (guildId: string, itemId: string) => shop.getShopItem(this.ctx, guildId, itemId);
   listShopItems = (guildId: string) => shop.listShopItems(this.ctx, guildId);
   setShopItemEnabled = (guildId: string, itemId: string, enabled: boolean) =>
     shop.setShopItemEnabled(this.ctx, guildId, itemId, enabled);
   getInventoryItem = (guildId: string, userId: string, itemId: string) =>
     shop.getInventoryItem(this.ctx, guildId, userId, itemId);
-  listInventory = (guildId: string, userId: string) => shop.listInventory(this.ctx, guildId, userId);
+  listInventory = (guildId: string, userId: string) =>
+    shop.listInventory(this.ctx, guildId, userId);
   listPendingRoleGrants = (guildId: string) => shop.listPendingRoleGrants(this.ctx, guildId);
   buyShopItem = (args: Parameters<typeof shop.buyShopItem>[1]) => shop.buyShopItem(this.ctx, args);
   completeShopRoleGrant = (guildId: string, userId: string, itemId: string) =>
@@ -159,7 +167,8 @@ export class Store {
     readaloud.putReadAloudSettings(this.ctx, scope, scopeId, settingsJson, actor);
   deleteReadAloudSettings = (scope: string, scopeId: string, actor: string) =>
     readaloud.deleteReadAloudSettings(this.ctx, scope, scopeId, actor);
-  getDictionary = (scope: string, scopeId: string) => readaloud.getDictionary(this.ctx, scope, scopeId);
+  getDictionary = (scope: string, scopeId: string) =>
+    readaloud.getDictionary(this.ctx, scope, scopeId);
   listDictionaries = () => readaloud.listDictionaries(this.ctx);
   listDictionaryEntries = (scope: string, scopeId: string) =>
     readaloud.listDictionaryEntries(this.ctx, scope, scopeId);
@@ -212,7 +221,8 @@ export class Store {
     infra.hasEventIdempotencyKey(this.ctx, handlerKey, idempotencyKey);
   listEventIdempotencyKeys = () => infra.listEventIdempotencyKeys(this.ctx);
   deleteExpiredEventIdempotencyKeys = () => infra.deleteExpiredEventIdempotencyKeys(this.ctx);
-  pruneExpiredEvents = (retentionHours: number) => infra.pruneExpiredEvents(this.ctx, retentionHours);
+  pruneExpiredEvents = (retentionHours: number) =>
+    infra.pruneExpiredEvents(this.ctx, retentionHours);
 }
 
 // ------------------------------------------

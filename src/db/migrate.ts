@@ -45,9 +45,10 @@ export function runMigrations(db: Database.Database, appliedAt: Date): number[] 
       if (version <= 2 || version === 5) {
         // 001 / 002 / 005 は冪等。毎回流し、記録は OR IGNORE。
         db.exec(sql);
-        db.prepare(
-          "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(?, ?)",
-        ).run(version, stamp);
+        db.prepare("INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(?, ?)").run(
+          version,
+          stamp,
+        );
         if (!recorded.has(version)) applied.push(version);
       } else if (!recorded.has(version)) {
         // 003 / 004 は冪等ではないため、未記録のときだけ実行する。
@@ -69,8 +70,11 @@ export function runMigrations(db: Database.Database, appliedAt: Date): number[] 
 // ------------------------------------------
 
 // schema_migrations の記録をバージョン順に返す。
-export function listAppliedMigrations(db: Database.Database): { version: number; applied_at: string }[] {
-  return db
-    .prepare("SELECT version, applied_at FROM schema_migrations ORDER BY version")
-    .all() as { version: number; applied_at: string }[];
+export function listAppliedMigrations(
+  db: Database.Database,
+): { version: number; applied_at: string }[] {
+  return db.prepare("SELECT version, applied_at FROM schema_migrations ORDER BY version").all() as {
+    version: number;
+    applied_at: string;
+  }[];
 }

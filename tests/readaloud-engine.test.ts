@@ -58,7 +58,10 @@ test("isWav checks the RIFF/WAVE magic and minimum size", () => {
 
 test("synthesize runs audio_query then synthesis with speed/volume applied", async () => {
   const calls: RecordedCall[] = [];
-  const engine = new VoicevoxEngine({ baseUrl: "http://voicevox.test:50021/", fetchFn: mockFetch(calls) });
+  const engine = new VoicevoxEngine({
+    baseUrl: "http://voicevox.test:50021/",
+    fetchFn: mockFetch(calls),
+  });
   const audio = await engine.synthesize("こんにちは", 3, 1.4, 0.7);
   assert.equal(isWav(audio), true);
   assert.equal(calls.length, 2);
@@ -90,7 +93,10 @@ test("synthesize rejects empty text and HTTP failures", async () => {
     baseUrl: "http://voicevox.test",
     fetchFn: (async () => new Response("boom", { status: 500 })) as FetchFn,
   });
-  await assert.rejects(() => failing.synthesize("テスト", 1, 1, 1), /Audio engine query failed: HTTP 500/);
+  await assert.rejects(
+    () => failing.synthesize("テスト", 1, 1, 1),
+    /Audio engine query failed: HTTP 500/,
+  );
 
   const notWav = new VoicevoxEngine({
     baseUrl: "http://voicevox.test",
@@ -128,7 +134,14 @@ test("cache expires entries older than the TTL", async () => {
     ttlMs: 1_000,
     now: () => Date.now() + 60_000,
   });
-  const key = cache.keyFor({ engine: "e", text: "t", speakerId: 1, speed: 1, volume: 1, revision: "r" });
+  const key = cache.keyFor({
+    engine: "e",
+    text: "t",
+    speakerId: 1,
+    speed: 1,
+    volume: 1,
+    revision: "r",
+  });
   await cache.put(key, fakeWav());
   assert.equal(await cache.get(key), null);
   assert.deepEqual(await readdir(dir), []);

@@ -71,7 +71,8 @@ export async function startTsuyuBot(config: Config): Promise<Client> {
     if (siteApiBaseUrl === null || siteApiSecret === null || siteNotifyChannelId === null) {
       logger.info("site_integration_disabled", {
         bot_id: "tsuyu",
-        reason: "YANAGI_API_BASE_URL / YANAGI_INTEGRATION_SECRET / P1228_TSUYU_NOTIFY_CHANNEL_ID のいずれかが未設定",
+        reason:
+          "YANAGI_API_BASE_URL / YANAGI_INTEGRATION_SECRET / P1228_TSUYU_NOTIFY_CHANNEL_ID のいずれかが未設定",
       });
       return;
     }

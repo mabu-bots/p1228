@@ -47,7 +47,9 @@ export function mergeDictionaryEntries(
 
 // エントリ集合の revision を作る（内容が変わればキーも変わる）。
 export function dictionaryRevision(entries: readonly DictionaryEntry[]): string {
-  const body = JSON.stringify(entries.map((entry) => ({ word: entry.word, reading: entry.reading })));
+  const body = JSON.stringify(
+    entries.map((entry) => ({ word: entry.word, reading: entry.reading })),
+  );
   return createHash("sha256").update(body).digest("hex");
 }
 

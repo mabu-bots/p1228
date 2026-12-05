@@ -134,7 +134,12 @@ test("guild_feature_settings とブラックリスト", () => {
 test("sticky_messages の保存・ID 差し替え・削除", () => {
   const f = openFixture();
   try {
-    f.store.setStickyMessage({ guildId: "g1", channelId: "c1", messageId: "m1", content: "固定文" });
+    f.store.setStickyMessage({
+      guildId: "g1",
+      channelId: "c1",
+      messageId: "m1",
+      content: "固定文",
+    });
     assert.equal(f.store.getStickyMessage("g1", "c1")?.content, "固定文");
     f.store.updateStickyMessageId("g1", "c1", "m1", "m2");
     assert.equal(f.store.getStickyMessage("g1", "c1")?.messageId, "m2");
@@ -186,23 +191,46 @@ test("drawLottery は結果を保存し、再実行で同じ結果を返す", ()
   const f = openFixture();
   try {
     f.store.earnPoints({
-      guildId: "g1", userId: "u1", eventId: "seed", points: 100, cooldownSeconds: 0, dailyLimit: 1000,
+      guildId: "g1",
+      userId: "u1",
+      eventId: "seed",
+      points: 100,
+      cooldownSeconds: 0,
+      dailyLimit: 1000,
     });
     f.setRandomInt(0); // 0 < chance なら当選
     const first = f.store.drawLottery({
-      guildId: "g1", userId: "u1", eventId: "lot-1", cost: 10, prize: 50, chance: 20,
+      guildId: "g1",
+      userId: "u1",
+      eventId: "lot-1",
+      cost: 10,
+      prize: 50,
+      chance: 20,
     });
     assert.equal(first.won, true);
     assert.equal(first.points.balance, 140);
     // 再実行: 保存済み結果を返し、二重に課金しない
     const replay = f.store.drawLottery({
-      guildId: "g1", userId: "u1", eventId: "lot-1", cost: 10, prize: 50, chance: 20,
+      guildId: "g1",
+      userId: "u1",
+      eventId: "lot-1",
+      cost: 10,
+      prize: 50,
+      chance: 20,
     });
     assert.deepEqual(replay, first);
     assert.equal(f.store.getPointBalance("g1", "u1"), 140);
     // 残高不足は例外
     assert.throws(
-      () => f.store.drawLottery({ guildId: "g1", userId: "u2", eventId: "lot-2", cost: 10, prize: 50, chance: 20 }),
+      () =>
+        f.store.drawLottery({
+          guildId: "g1",
+          userId: "u2",
+          eventId: "lot-2",
+          cost: 10,
+          prize: 50,
+          chance: 20,
+        }),
       /insufficient points/,
     );
   } finally {
@@ -241,17 +269,35 @@ test("ショップの購入から付与完了までの流れ", () => {
   const f = openFixture();
   try {
     f.store.upsertShopItem("g1", { itemId: "role-red", name: "赤ロール", price: 30, roleId: "r1" });
-    f.store.upsertShopItem("g1", { itemId: "role-blue", name: "青ロール", price: 10, roleId: "r2" });
+    f.store.upsertShopItem("g1", {
+      itemId: "role-blue",
+      name: "青ロール",
+      price: 10,
+      roleId: "r2",
+    });
     f.store.setShopItemEnabled("g1", "role-blue", false);
     // 一覧は有効なものだけ
-    assert.deepEqual(f.store.listShopItems("g1").map((item) => item.itemId), ["role-red"]);
+    assert.deepEqual(
+      f.store.listShopItems("g1").map((item) => item.itemId),
+      ["role-red"],
+    );
     assert.equal(f.store.getShopItem("g1", "role-blue")?.enabled, 0);
 
     // 残高を用意して購入
     f.store.earnPoints({
-      guildId: "g1", userId: "u1", eventId: "seed", points: 100, cooldownSeconds: 0, dailyLimit: 1000,
+      guildId: "g1",
+      userId: "u1",
+      eventId: "seed",
+      points: 100,
+      cooldownSeconds: 0,
+      dailyLimit: 1000,
     });
-    const bought = f.store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-red", eventId: "buy-1" });
+    const bought = f.store.buyShopItem({
+      guildId: "g1",
+      userId: "u1",
+      itemId: "role-red",
+      eventId: "buy-1",
+    });
     assert.equal(bought.rolePending, true);
     assert.equal(bought.points.balance, 70);
     const inventory = f.store.getInventoryItem("g1", "u1", "role-red");
@@ -260,10 +306,20 @@ test("ショップの購入から付与完了までの流れ", () => {
     assert.equal(f.store.listPendingRoleGrants("g1").length, 1);
 
     // 同じ event の再実行は保存済み結果（二重課金なし）
-    const replay = f.store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-red", eventId: "buy-1" });
+    const replay = f.store.buyShopItem({
+      guildId: "g1",
+      userId: "u1",
+      itemId: "role-red",
+      eventId: "buy-1",
+    });
     assert.deepEqual(replay, bought);
     // pending の再試行（別 event）も追加課金なし
-    const retry = f.store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-red", eventId: "buy-2" });
+    const retry = f.store.buyShopItem({
+      guildId: "g1",
+      userId: "u1",
+      itemId: "role-red",
+      eventId: "buy-2",
+    });
     assert.equal(retry.rolePending, true);
     assert.equal(f.store.getPointBalance("g1", "u1"), 70);
 
@@ -275,11 +331,13 @@ test("ショップの購入から付与完了までの流れ", () => {
     assert.equal(f.store.listPendingRoleGrants("g1").length, 0);
     // 購入済みは買えない / 残高不足は例外
     assert.throws(
-      () => f.store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-red", eventId: "buy-3" }),
+      () =>
+        f.store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-red", eventId: "buy-3" }),
       /already owned/,
     );
     assert.throws(
-      () => f.store.buyShopItem({ guildId: "g1", userId: "u2", itemId: "role-red", eventId: "buy-4" }),
+      () =>
+        f.store.buyShopItem({ guildId: "g1", userId: "u2", itemId: "role-red", eventId: "buy-4" }),
       /insufficient points/,
     );
   } finally {
@@ -300,7 +358,10 @@ test("read_aloud_settings の既定値・保存・検証と監査ログ", () => 
     assert.equal(JSON.parse(initial.settingsJson).speaker_id, 1);
     // 保存で revision が進み、監査ログが残る
     const revision = f.store.putReadAloudSettings(
-      "user", "u1", `{"enabled":true,"speed":1.5,"volume":1.0,"speaker_id":3}`, "tester",
+      "user",
+      "u1",
+      `{"enabled":true,"speed":1.5,"volume":1.0,"speaker_id":3}`,
+      "tester",
     );
     assert.equal(revision, 1);
     assert.equal(f.store.getReadAloudSettingsRow("user", "u1")?.revision, 1);
@@ -309,7 +370,12 @@ test("read_aloud_settings の既定値・保存・検証と監査ログ", () => 
     assert.equal(logs[0]?.target, "user:u1");
     // 範囲外の speed と不正なスコープは例外
     assert.throws(() =>
-      f.store.putReadAloudSettings("user", "u1", `{"enabled":true,"speed":3.0,"volume":1.0,"speaker_id":3}`, "tester"),
+      f.store.putReadAloudSettings(
+        "user",
+        "u1",
+        `{"enabled":true,"speed":3.0,"volume":1.0,"speaker_id":3}`,
+        "tester",
+      ),
     );
     assert.throws(() => f.store.getReadAloudSettings("guild", ""));
   } finally {
@@ -320,12 +386,30 @@ test("read_aloud_settings の既定値・保存・検証と監査ログ", () => 
 test("辞書エントリの追加・更新・削除と辞書ヘッダー", () => {
   const f = openFixture();
   try {
-    f.store.putDictionaryEntry({ scope: "global", scopeId: "global", word: "夜凪", reading: "よなぎ", actor: "tester" });
-    f.store.putDictionaryEntry({ scope: "global", scopeId: "global", word: "星燈", reading: "せいとう", actor: "tester" });
+    f.store.putDictionaryEntry({
+      scope: "global",
+      scopeId: "global",
+      word: "夜凪",
+      reading: "よなぎ",
+      actor: "tester",
+    });
+    f.store.putDictionaryEntry({
+      scope: "global",
+      scopeId: "global",
+      word: "星燈",
+      reading: "せいとう",
+      actor: "tester",
+    });
     const entries = f.store.listDictionaryEntries("global", "global");
     assert.equal(entries.length, 2);
     // 単語の更新は reading だけ差し替わる
-    f.store.putDictionaryEntry({ scope: "global", scopeId: "global", word: "夜凪", reading: "よるなぎ", actor: "tester" });
+    f.store.putDictionaryEntry({
+      scope: "global",
+      scopeId: "global",
+      word: "夜凪",
+      reading: "よるなぎ",
+      actor: "tester",
+    });
     assert.equal(
       f.store.listDictionaryEntries("global", "global").find((e) => e.word === "夜凪")?.reading,
       "よるなぎ",
@@ -339,7 +423,12 @@ test("辞書エントリの追加・更新・削除と辞書ヘッダー", () =>
     f.store.deleteDictionaryEntry("global", "global", "星燈");
     assert.equal(f.store.listDictionaryEntries("global", "global").length, 1);
     // appendAuditLog の直接利用
-    const id = f.store.appendAuditLog({ actor: "tester", action: "manual", target: "x", detailsJson: "{}" });
+    const id = f.store.appendAuditLog({
+      actor: "tester",
+      action: "manual",
+      target: "x",
+      detailsJson: "{}",
+    });
     assert.ok(id > 0);
   } finally {
     f.cleanup();
@@ -356,12 +445,23 @@ test("gateway_sessions と event_inbox の受付（recordDispatch）", () => {
     // セッションが無い Bot は lastSequence = -1
     assert.equal(f.store.loadSession("general").lastSequence, -1);
     const session = {
-      botId: "general", sessionId: "s1", resumeGatewayUrl: "wss://example", lastSequence: 42, botUserId: "bot-1",
+      botId: "general",
+      sessionId: "s1",
+      resumeGatewayUrl: "wss://example",
+      lastSequence: 42,
+      botUserId: "bot-1",
     };
     const event = {
-      eventId: "ev-1", correlationId: "c1", botId: "general", sessionId: "s1", sequence: 42,
-      eventType: "MESSAGE_CREATE", orderingKey: "g1:c1", occurredAt: "2026-11-28T12:00:00.000000000Z",
-      botUserId: "bot-1", payloadJson: `{"x":1}`,
+      eventId: "ev-1",
+      correlationId: "c1",
+      botId: "general",
+      sessionId: "s1",
+      sequence: 42,
+      eventType: "MESSAGE_CREATE",
+      orderingKey: "g1:c1",
+      occurredAt: "2026-11-28T12:00:00.000000000Z",
+      botUserId: "bot-1",
+      payloadJson: `{"x":1}`,
     };
     f.store.recordDispatch(session, event);
     assert.equal(f.store.loadSession("general").lastSequence, 42);
@@ -382,18 +482,34 @@ test("event_inbox の claim / ack / nack とデッドレター", () => {
   const f = openFixture();
   try {
     const session = {
-      botId: "general", sessionId: "s1", resumeGatewayUrl: "", lastSequence: 1, botUserId: "bot-1",
+      botId: "general",
+      sessionId: "s1",
+      resumeGatewayUrl: "",
+      lastSequence: 1,
+      botUserId: "bot-1",
     };
     const makeEvent = (eventId: string) => ({
-      eventId, correlationId: "c1", botId: "general", sessionId: "s1", sequence: 1,
-      eventType: "MESSAGE_CREATE", orderingKey: `key-${eventId}`,
-      occurredAt: "2026-11-28T12:00:00.000000000Z", botUserId: "bot-1", payloadJson: "{}",
+      eventId,
+      correlationId: "c1",
+      botId: "general",
+      sessionId: "s1",
+      sequence: 1,
+      eventType: "MESSAGE_CREATE",
+      orderingKey: `key-${eventId}`,
+      occurredAt: "2026-11-28T12:00:00.000000000Z",
+      botUserId: "bot-1",
+      payloadJson: "{}",
     });
     f.store.recordDispatch(session, makeEvent("ev-1"));
     f.store.recordDispatch(session, makeEvent("ev-2"));
 
     // claim → ack
-    const claimed = f.store.claimEvent({ botId: "general", instanceId: "w1", leaseSeconds: 30, maxAttempts: 3 });
+    const claimed = f.store.claimEvent({
+      botId: "general",
+      instanceId: "w1",
+      leaseSeconds: 30,
+      maxAttempts: 3,
+    });
     assert.ok(claimed !== null);
     assert.equal(claimed.attempts, 1);
     assert.equal(f.store.getEventInboxRow(claimed.event.event_id)?.status, "processing");
@@ -402,28 +518,49 @@ test("event_inbox の claim / ack / nack とデッドレター", () => {
     assert.equal(f.store.getEventInboxRow(claimed.event.event_id)?.status, "acked");
 
     // claim → nack（上限未満は pending に戻り、バックオフ後に再 claim）
-    const second = f.store.claimEvent({ botId: "general", instanceId: "w1", leaseSeconds: 30, maxAttempts: 2 });
+    const second = f.store.claimEvent({
+      botId: "general",
+      instanceId: "w1",
+      leaseSeconds: 30,
+      maxAttempts: 2,
+    });
     assert.ok(second !== null);
     f.store.nackEvent({
-      botId: "general", eventId: second.event.event_id, token: second.leaseToken,
-      reason: "boom", maxAttempts: 2,
+      botId: "general",
+      eventId: second.event.event_id,
+      token: second.leaseToken,
+      reason: "boom",
+      maxAttempts: 2,
     });
     assert.equal(f.store.getEventInboxRow(second.event.event_id)?.status, "pending");
     // バックオフ（2^1 秒）経過後に再 claim し、再度 nack すると上限で dead
     f.advanceMs(3_000);
-    const third = f.store.claimEvent({ botId: "general", instanceId: "w1", leaseSeconds: 30, maxAttempts: 2 });
+    const third = f.store.claimEvent({
+      botId: "general",
+      instanceId: "w1",
+      leaseSeconds: 30,
+      maxAttempts: 2,
+    });
     assert.ok(third !== null);
     assert.equal(third.attempts, 2);
     f.store.nackEvent({
-      botId: "general", eventId: third.event.event_id, token: third.leaseToken,
-      reason: "boom again", maxAttempts: 2,
+      botId: "general",
+      eventId: third.event.event_id,
+      token: third.leaseToken,
+      reason: "boom again",
+      maxAttempts: 2,
     });
     assert.equal(f.store.getEventInboxRow(third.event.event_id)?.status, "dead");
     assert.equal(f.store.getEventDeadLetter(third.event.event_id)?.reason, "boom again");
     assert.equal(f.store.listEventDeadLetters("general").length, 1);
     // デッドレターの直接記録
     f.store.insertEventDeadLetter({
-      event_id: "manual-1", bot_id: "general", event_type: "X", reason: "manual", attempts: 1, payload_json: "{}",
+      event_id: "manual-1",
+      bot_id: "general",
+      event_type: "X",
+      reason: "manual",
+      attempts: 1,
+      payload_json: "{}",
     });
     assert.equal(f.store.listEventDeadLetters().length, 2);
   } finally {
@@ -453,11 +590,16 @@ test("worker_instances の登録・ハートビートと discord_operations の�
     assert.equal(f.store.createOperation("op-1", "general", "send_message"), true);
     assert.equal(f.store.createOperation("op-1", "general", "send_message"), false);
     f.store.updateOperation({
-      id: "op-1", botId: "general", operation: "send_message",
-      status: "succeeded", responseRef: "msg-1", errorMessage: "",
+      id: "op-1",
+      botId: "general",
+      operation: "send_message",
+      status: "succeeded",
+      responseRef: "msg-1",
+      errorMessage: "",
     });
     assert.deepEqual(f.store.getOperationResult("op-1", "general", "send_message"), {
-      status: "succeeded", responseRef: "msg-1",
+      status: "succeeded",
+      responseRef: "msg-1",
     });
     assert.equal(f.store.getOperation("op-1")?.status, "succeeded");
     assert.equal(f.store.getOperationResult("missing", "general", "send_message"), null);
@@ -479,12 +621,23 @@ test("event_idempotency_keys と保持期限の掃除（pruneExpiredEvents）", 
 
     // 25時間前のイベントは、24時間保持の掃除でデッドレター化される
     const session = {
-      botId: "general", sessionId: "s1", resumeGatewayUrl: "", lastSequence: 1, botUserId: "bot-1",
+      botId: "general",
+      sessionId: "s1",
+      resumeGatewayUrl: "",
+      lastSequence: 1,
+      botUserId: "bot-1",
     };
     f.store.recordDispatch(session, {
-      eventId: "ev-old", correlationId: "c1", botId: "general", sessionId: "s1", sequence: 1,
-      eventType: "MESSAGE_CREATE", orderingKey: "k1",
-      occurredAt: "2026-11-28T12:00:00.000000000Z", botUserId: "bot-1", payloadJson: `{"secret":1}`,
+      eventId: "ev-old",
+      correlationId: "c1",
+      botId: "general",
+      sessionId: "s1",
+      sequence: 1,
+      eventType: "MESSAGE_CREATE",
+      orderingKey: "k1",
+      occurredAt: "2026-11-28T12:00:00.000000000Z",
+      botUserId: "bot-1",
+      payloadJson: `{"secret":1}`,
     });
     f.advanceMs(25 * 3_600_000);
     assert.equal(f.store.pruneExpiredEvents(24), 1);

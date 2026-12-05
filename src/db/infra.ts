@@ -37,9 +37,8 @@ export interface GatewaySession {
 // 保存済みセッションを読む（旧 LoadSession 相当）。
 // 行が無ければ lastSequence = -1 の空セッションを返す。
 export function loadSession(ctx: DbContext, botId: string): GatewaySession {
-  const row = ctx.db
-    .prepare("SELECT * FROM gateway_sessions WHERE bot_id = ?")
-    .get(botId) as GatewaySessionRow | undefined;
+  const row = ctx.db.prepare("SELECT * FROM gateway_sessions WHERE bot_id = ?").get(botId) as
+    GatewaySessionRow | undefined;
   if (row === undefined) {
     return { botId, sessionId: "", resumeGatewayUrl: "", lastSequence: -1, botUserId: "" };
   }
@@ -56,8 +55,7 @@ export function loadSession(ctx: DbContext, botId: string): GatewaySession {
 export function getGatewaySessionRow(ctx: DbContext, botId: string): GatewaySessionRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM gateway_sessions WHERE bot_id = ?").get(botId) as
-      | GatewaySessionRow
-      | undefined) ?? null
+      GatewaySessionRow | undefined) ?? null
   );
 }
 
@@ -89,7 +87,11 @@ export interface InboxEvent {
 
 // 受信記録とシーケンスのチェックポイントを原子的にコミットする
 // （旧 RecordDispatch 相当）。イベントは重複を無視して記録する。
-export function recordDispatch(ctx: DbContext, session: GatewaySession, event: InboxEvent | null): void {
+export function recordDispatch(
+  ctx: DbContext,
+  session: GatewaySession,
+  event: InboxEvent | null,
+): void {
   const run = ctx.db.transaction(() => {
     ctx.db
       .prepare(
@@ -146,8 +148,7 @@ export function recordDispatch(ctx: DbContext, session: GatewaySession, event: I
 export function getEventInboxRow(ctx: DbContext, eventId: string): EventInboxRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM event_inbox WHERE event_id = ?").get(eventId) as
-      | EventInboxRow
-      | undefined) ?? null
+      EventInboxRow | undefined) ?? null
   );
 }
 
@@ -263,8 +264,7 @@ export function nackEvent(
          WHERE bot_id = ? AND event_id = ? AND status = 'processing' AND lease_token = ?`,
       )
       .get(botId, eventId, token) as
-      | Pick<EventInboxRow, "bot_id" | "event_type" | "payload_json" | "attempts">
-      | undefined;
+      Pick<EventInboxRow, "bot_id" | "event_type" | "payload_json" | "attempts"> | undefined;
     if (row === undefined) {
       throw new Error("event lease is missing, expired or owned by another worker");
     }
@@ -274,7 +274,15 @@ export function nackEvent(
           `INSERT OR REPLACE INTO event_dead_letters(event_id, bot_id, event_type, reason, attempts, payload_json, created_at)
            VALUES(?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(eventId, row.bot_id, row.event_type, reason, row.attempts, row.payload_json, ctx.now());
+        .run(
+          eventId,
+          row.bot_id,
+          row.event_type,
+          reason,
+          row.attempts,
+          row.payload_json,
+          ctx.now(),
+        );
       ctx.db
         .prepare(
           `UPDATE event_inbox SET status = 'dead', lease_until = NULL, lease_owner = NULL,
@@ -304,8 +312,7 @@ export function nackEvent(
 export function getEventDeadLetter(ctx: DbContext, eventId: string): EventDeadLetterRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM event_dead_letters WHERE event_id = ?").get(eventId) as
-      | EventDeadLetterRow
-      | undefined) ?? null
+      EventDeadLetterRow | undefined) ?? null
   );
 }
 
@@ -322,13 +329,24 @@ export function listEventDeadLetters(ctx: DbContext, botId?: string): EventDeadL
 }
 
 // デッドレターを直接記録する。
-export function insertEventDeadLetter(ctx: DbContext, letter: Omit<EventDeadLetterRow, "created_at">): void {
+export function insertEventDeadLetter(
+  ctx: DbContext,
+  letter: Omit<EventDeadLetterRow, "created_at">,
+): void {
   ctx.db
     .prepare(
       `INSERT OR REPLACE INTO event_dead_letters(event_id, bot_id, event_type, reason, attempts, payload_json, created_at)
        VALUES(?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(letter.event_id, letter.bot_id, letter.event_type, letter.reason, letter.attempts, letter.payload_json, ctx.now());
+    .run(
+      letter.event_id,
+      letter.bot_id,
+      letter.event_type,
+      letter.reason,
+      letter.attempts,
+      letter.payload_json,
+      ctx.now(),
+    );
 }
 
 // ------------------------------------------
@@ -347,7 +365,10 @@ export function registerWorker(ctx: DbContext, instanceId: string, worker: Worke
   const existing = ctx.db
     .prepare("SELECT worker_id, bot_id FROM worker_instances WHERE instance_id = ?")
     .get(instanceId) as Pick<WorkerInstanceRow, "worker_id" | "bot_id"> | undefined;
-  if (existing !== undefined && (existing.worker_id !== worker.workerId || existing.bot_id !== worker.botId)) {
+  if (
+    existing !== undefined &&
+    (existing.worker_id !== worker.workerId || existing.bot_id !== worker.botId)
+  ) {
     throw new Error("worker instance id is already registered to another worker");
   }
   const stamp = ctx.now();
@@ -377,7 +398,12 @@ export function isWorkerRegistered(
 }
 
 // ハートビートを更新する（旧 Heartbeat 相当）。未登録なら例外。
-export function heartbeat(ctx: DbContext, instanceId: string, workerId: string, botId: string): void {
+export function heartbeat(
+  ctx: DbContext,
+  instanceId: string,
+  workerId: string,
+  botId: string,
+): void {
   const result = ctx.db
     .prepare(
       `UPDATE worker_instances SET last_heartbeat = ?, status = 'online'
@@ -404,8 +430,7 @@ export function latestWorkerHeartbeats(ctx: DbContext): Map<string, string> {
 export function getWorkerInstance(ctx: DbContext, instanceId: string): WorkerInstanceRow | null {
   return (
     (ctx.db.prepare("SELECT * FROM worker_instances WHERE instance_id = ?").get(instanceId) as
-      | WorkerInstanceRow
-      | undefined) ?? null
+      WorkerInstanceRow | undefined) ?? null
   );
 }
 
@@ -458,9 +483,8 @@ export function getOperationResult(
 // 操作行をそのまま取得する（無ければ null）。
 export function getOperation(ctx: DbContext, operationId: string): DiscordOperationRow | null {
   return (
-    (ctx.db
-      .prepare("SELECT * FROM discord_operations WHERE operation_id = ?")
-      .get(operationId) as DiscordOperationRow | undefined) ?? null
+    (ctx.db.prepare("SELECT * FROM discord_operations WHERE operation_id = ?").get(operationId) as
+      DiscordOperationRow | undefined) ?? null
   );
 }
 
@@ -485,7 +509,16 @@ export function updateOperation(
          response_ref = excluded.response_ref, error_message = excluded.error_message,
          updated_at = excluded.updated_at`,
     )
-    .run(args.id, args.botId, args.operation, args.status, args.responseRef, args.errorMessage, stamp, stamp);
+    .run(
+      args.id,
+      args.botId,
+      args.operation,
+      args.status,
+      args.responseRef,
+      args.errorMessage,
+      stamp,
+      stamp,
+    );
 }
 
 // ------------------------------------------
@@ -562,7 +595,9 @@ export function pruneExpiredEvents(ctx: DbContext, retentionHours: number): numb
          FROM event_inbox WHERE received_at < ? AND status IN ('pending', 'processing')`,
       )
       .run(cutoff);
-    ctx.db.prepare("UPDATE event_dead_letters SET payload_json = '{}' WHERE created_at < ?").run(cutoff);
+    ctx.db
+      .prepare("UPDATE event_dead_letters SET payload_json = '{}' WHERE created_at < ?")
+      .run(cutoff);
     const deleted = ctx.db.prepare("DELETE FROM event_inbox WHERE received_at < ?").run(cutoff);
     // 旧実装と同じく、冪等性キーの期限切れ掃除もここで行う。
     ctx.db.prepare("DELETE FROM event_idempotency_keys WHERE expires_at < ?").run(ctx.now());

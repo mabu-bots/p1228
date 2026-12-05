@@ -110,7 +110,10 @@ async function handleGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> 
   const { state } = deps;
   state.guildNames.set(guild.id, guild.name);
   for (const channel of guild.channels.cache.values()) {
-    if ((channel.type === ChannelType.GuildVoice || channel.type === ChannelType.GuildStageVoice) && channel.parentId) {
+    if (
+      (channel.type === ChannelType.GuildVoice || channel.type === ChannelType.GuildStageVoice) &&
+      channel.parentId
+    ) {
       state.channelParents.set(SeitouState.key(guild.id, channel.id), channel.parentId);
     }
   }
@@ -123,7 +126,10 @@ async function handleGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> 
     logger.warn("guild_members_fetch_failed", { guild_id: guild.id, error: errorMessage(error) });
   }
   for (const member of members) {
-    state.memberRoles.set(SeitouState.key(guild.id, member.user.id), new Set(member.roles.cache.keys()));
+    state.memberRoles.set(
+      SeitouState.key(guild.id, member.user.id),
+      new Set(member.roles.cache.keys()),
+    );
     state.setMemberName(guild.id, member.user.id, displayNameOf(member));
   }
   for (const voiceState of guild.voiceStates.cache.values()) {
@@ -151,7 +157,12 @@ async function handleMemberAdd(deps: SeitouDeps, member: GuildMember): Promise<v
   // ブラックリストは通常ユーザーのみが対象。Bot は対象外とする。
   if (!isBot && deps.store.isGuildBlacklisted(guildId, user.id)) {
     logger.warn("automatic_role_denied_by_blacklist", { guild_id: guildId, user_id: user.id });
-    await sendLog(deps, settings, "autorole_refused", `自動ロール付与を拒否しました: ${username} (\`${user.id}\`)`);
+    await sendLog(
+      deps,
+      settings,
+      "autorole_refused",
+      `自動ロール付与を拒否しました: ${username} (\`${user.id}\`)`,
+    );
   } else {
     // ユーザー用／Bot用で付与先ロールを分ける。旧形式 { role_id } はユーザー用。
     const roleId = resolveAutoRoleId(settings, isBot);
@@ -166,24 +177,43 @@ async function handleMemberAdd(deps: SeitouDeps, member: GuildMember): Promise<v
           is_bot: isBot,
           error: errorMessage(error),
         });
-        await sendLog(deps, settings, "autorole_refused", `自動ロールを付与できませんでした: ${username} (\`${user.id}\`)`);
+        await sendLog(
+          deps,
+          settings,
+          "autorole_refused",
+          `自動ロールを付与できませんでした: ${username} (\`${user.id}\`)`,
+        );
       }
     }
   }
   // 参加メッセージは通常ユーザー向けのみ（Bot 参加では送らない）。
   if (!isBot) {
-    const welcome = getSetting<{ channel_id?: string; message?: string } | null>(settings, "member_join", null);
+    const welcome = getSetting<{ channel_id?: string; message?: string } | null>(
+      settings,
+      "member_join",
+      null,
+    );
     if (welcome?.channel_id && welcome.message) {
       await sendChannelMessage(
         deps.client,
         welcome.channel_id,
-        formatMemberMessage(welcome.message, user.id, username, deps.state.guildNames.get(guildId) ?? guildId),
+        formatMemberMessage(
+          welcome.message,
+          user.id,
+          username,
+          deps.state.guildNames.get(guildId) ?? guildId,
+        ),
         { suppressMentions: true },
       );
     }
   }
   deps.state.memberRoles.set(SeitouState.key(guildId, user.id), new Set(member.roles.cache.keys()));
-  await sendLog(deps, settings, "member_join", `参加: ${username} (\`${user.id}\`)${isBot ? " [Bot]" : ""}`);
+  await sendLog(
+    deps,
+    settings,
+    "member_join",
+    `参加: ${username} (\`${user.id}\`)${isBot ? " [Bot]" : ""}`,
+  );
 }
 
 async function handleMemberRemove(
@@ -204,18 +234,25 @@ async function handleMemberRemove(
     await sendChannelMessage(
       deps.client,
       goodbye.channel_id,
-      formatMemberMessage(goodbye.message, user.id, username, deps.state.guildNames.get(guildId) ?? guildId),
+      formatMemberMessage(
+        goodbye.message,
+        user.id,
+        username,
+        deps.state.guildNames.get(guildId) ?? guildId,
+      ),
       { suppressMentions: true },
     );
   }
   deps.state.memberRoles.delete(SeitouState.key(guildId, user.id));
-  await sendLog(deps, settings, "member_leave", `退出: ${username} (\`${user.id}\`)${isBot ? " [Bot]" : ""}`);
+  await sendLog(
+    deps,
+    settings,
+    "member_leave",
+    `退出: ${username} (\`${user.id}\`)${isBot ? " [Bot]" : ""}`,
+  );
 }
 
-async function handleMemberUpdate(
-  deps: SeitouDeps,
-  newMember: GuildMember,
-): Promise<void> {
+async function handleMemberUpdate(deps: SeitouDeps, newMember: GuildMember): Promise<void> {
   const guildId = newMember.guild.id;
   const user = newMember.user;
   if (!user?.id) return;
@@ -245,7 +282,11 @@ async function handleMemberUpdate(
 // 音声状態イベント
 // ------------------------------------------
 
-async function handleVoiceStateUpdate(deps: SeitouDeps, oldState: VoiceState, newState: VoiceState): Promise<void> {
+async function handleVoiceStateUpdate(
+  deps: SeitouDeps,
+  oldState: VoiceState,
+  newState: VoiceState,
+): Promise<void> {
   const guildId = newState.guild.id;
   const userId = newState.id;
   if (!guildId || !userId) return;
@@ -261,7 +302,12 @@ async function handleVoiceStateUpdate(deps: SeitouDeps, oldState: VoiceState, ne
   // 移動は「新しいチャンネルへの入室」として解決する。
   const targetChannel = newChannel || oldChannel;
   const categoryId = deps.state.channelParents.get(SeitouState.key(guildId, targetChannel)) ?? "";
-  const logChannel = resolveVoiceLogChannel(settings, targetChannel, categoryId, kind === "move" ? "join" : kind);
+  const logChannel = resolveVoiceLogChannel(
+    settings,
+    targetChannel,
+    categoryId,
+    kind === "move" ? "join" : kind,
+  );
   if (logChannel) {
     let detail = `VC移動: <@${userId}>`;
     if (kind === "join") detail = `VC参加: <@${userId}> → <#${newChannel}>`;
@@ -308,18 +354,34 @@ async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<
   }
 }
 
-async function handleMessageUpdate(deps: SeitouDeps, newMessage: Message | PartialMessage): Promise<void> {
+async function handleMessageUpdate(
+  deps: SeitouDeps,
+  newMessage: Message | PartialMessage,
+): Promise<void> {
   const guildId = newMessage.guildId;
   if (!guildId) return;
   const settings = deps.settings.getAll(guildId);
-  await sendLog(deps, settings, "message_edit", `メッセージ編集: <#${newMessage.channelId}> / \`${newMessage.id}\``);
+  await sendLog(
+    deps,
+    settings,
+    "message_edit",
+    `メッセージ編集: <#${newMessage.channelId}> / \`${newMessage.id}\``,
+  );
 }
 
-async function handleMessageDelete(deps: SeitouDeps, message: Message | PartialMessage): Promise<void> {
+async function handleMessageDelete(
+  deps: SeitouDeps,
+  message: Message | PartialMessage,
+): Promise<void> {
   const guildId = message.guildId;
   if (!guildId) return;
   const settings = deps.settings.getAll(guildId);
-  await sendLog(deps, settings, "message_delete", `メッセージ削除: <#${message.channelId}> / \`${message.id}\``);
+  await sendLog(
+    deps,
+    settings,
+    "message_delete",
+    `メッセージ削除: <#${message.channelId}> / \`${message.id}\``,
+  );
   const sticky = deps.store.getStickyMessage(guildId, message.channelId);
   if (sticky && sticky.messageId === message.id) {
     await repostSticky(deps, guildId, message.channelId);
@@ -348,7 +410,9 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
 
   // 裏方へ移植した設定コマンドを受ける（2026-12-05 の移植）。
   client.on(Events.InteractionCreate, (interaction) => {
-    guard("INTERACTION_CREATE", () => handleInteraction(deps, interaction, dispatchBackstageCommand));
+    guard("INTERACTION_CREATE", () =>
+      handleInteraction(deps, interaction, dispatchBackstageCommand),
+    );
   });
 
   client.on(Events.GuildCreate, (guild) => {
@@ -357,7 +421,12 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
   client.on(Events.GuildDelete, (guild) => {
     state.clearGuild(guild.id);
   });
-  const trackChannel = (guildId: string, channelId: string, type: ChannelType, parentId: string | null) => {
+  const trackChannel = (
+    guildId: string,
+    channelId: string,
+    type: ChannelType,
+    parentId: string | null,
+  ) => {
     const key = SeitouState.key(guildId, channelId);
     if ((type === ChannelType.GuildVoice || type === ChannelType.GuildStageVoice) && parentId) {
       state.channelParents.set(key, parentId);
@@ -366,7 +435,8 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
     }
   };
   client.on(Events.ChannelCreate, (channel) => {
-    if ("guild" in channel && channel.guild) trackChannel(channel.guild.id, channel.id, channel.type, channel.parentId);
+    if ("guild" in channel && channel.guild)
+      trackChannel(channel.guild.id, channel.id, channel.type, channel.parentId);
   });
   client.on(Events.ChannelUpdate, (_oldChannel, newChannel) => {
     if ("guild" in newChannel && newChannel.guild) {
@@ -405,7 +475,12 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
       if (!guildId) return;
       const settings: StarSettingsMap = deps.settings.getAll(guildId);
       const ids = [...messages.keys()];
-      await sendLog(deps, settings, "message_delete", `${ids.length}件のメッセージを一括削除: <#${channel.id}>`);
+      await sendLog(
+        deps,
+        settings,
+        "message_delete",
+        `${ids.length}件のメッセージを一括削除: <#${channel.id}>`,
+      );
       const sticky = deps.store.getStickyMessage(guildId, channel.id);
       if (sticky && ids.includes(sticky.messageId)) {
         await repostSticky(deps, guildId, channel.id);

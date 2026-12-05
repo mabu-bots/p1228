@@ -73,12 +73,17 @@ function settingsCommand(name: string, description: string) {
     .setName(name)
     .setDescription(description)
     .addSubcommand((sub) => sub.setName("show").setDescription("現在の設定を表示します"))
-    .addSubcommand((sub) => addSettingsOptions(sub.setName("set").setDescription("設定を変更します（指定した項目だけ）")))
+    .addSubcommand((sub) =>
+      addSettingsOptions(sub.setName("set").setDescription("設定を変更します（指定した項目だけ）")),
+    )
     .addSubcommand((sub) => sub.setName("reset").setDescription("設定を削除し、既定値に戻します"));
 }
 
 const config = settingsCommand("config", "自分の読み上げ設定を管理します");
-const guildConfig = settingsCommand("guild-config", "サーバーの読み上げ設定を管理します（変更はサーバー管理権限が必要）");
+const guildConfig = settingsCommand(
+  "guild-config",
+  "サーバーの読み上げ設定を管理します（変更はサーバー管理権限が必要）",
+);
 
 // ------------------------------------------
 // 辞書コマンド
@@ -91,10 +96,7 @@ function addTargetOption(
     option
       .setName("target")
       .setDescription("対象（サーバー用はサーバー管理権限が必要）")
-      .addChoices(
-        { name: "自分用", value: "user" },
-        { name: "サーバー用", value: "guild" },
-      ),
+      .addChoices({ name: "自分用", value: "user" }, { name: "サーバー用", value: "guild" }),
   );
 }
 
@@ -110,7 +112,11 @@ const dictionary = new SlashCommandBuilder()
           option.setName("word").setDescription("単語").setRequired(true).setMaxLength(100),
         )
         .addStringOption((option) =>
-          option.setName("reading").setDescription("読み（かな）").setRequired(true).setMaxLength(100),
+          option
+            .setName("reading")
+            .setDescription("読み（かな）")
+            .setRequired(true)
+            .setMaxLength(100),
         ),
     ),
   )
@@ -124,7 +130,9 @@ const dictionary = new SlashCommandBuilder()
         ),
     ),
   )
-  .addSubcommand((sub) => addTargetOption(sub.setName("list").setDescription("登録済みの読みを一覧表示します")));
+  .addSubcommand((sub) =>
+    addTargetOption(sub.setName("list").setDescription("登録済みの読みを一覧表示します")),
+  );
 
 // ------------------------------------------
 // 話者一覧

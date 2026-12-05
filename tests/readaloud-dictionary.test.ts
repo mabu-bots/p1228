@@ -27,7 +27,9 @@ test("merge: later scopes win for the same word", () => {
 });
 
 test("merge: entries are sorted longest word first", () => {
-  const merged = mergeDictionaryEntries([[entry("A", "えー"), entry("ABC", "えーびーしー"), entry("AB", "えーびー")]]);
+  const merged = mergeDictionaryEntries([
+    [entry("A", "えー"), entry("ABC", "えーびーしー"), entry("AB", "えーびー")],
+  ]);
   assert.deepEqual(
     merged.map((e) => e.word),
     ["ABC", "AB", "A"],
@@ -35,7 +37,9 @@ test("merge: entries are sorted longest word first", () => {
 });
 
 test("apply: longest match wins and every occurrence is replaced", () => {
-  const entries = mergeDictionaryEntries([[entry("A", "えー"), entry("AB", "えーびー"), entry("猫", "ねこ")]]);
+  const entries = mergeDictionaryEntries([
+    [entry("A", "えー"), entry("AB", "えーびー"), entry("猫", "ねこ")],
+  ]);
   assert.equal(applyDictionary("ABとAと猫、猫", entries), "えーびーとえーとねこ、ねこ");
 });
 
@@ -58,5 +62,8 @@ test("resolve: revision is stable for same content and changes with content", ()
       return [];
     },
   };
-  assert.notEqual(resolveDictionary(changed, "g1").revision, resolveDictionary(source, "g1").revision);
+  assert.notEqual(
+    resolveDictionary(changed, "g1").revision,
+    resolveDictionary(source, "g1").revision,
+  );
 });

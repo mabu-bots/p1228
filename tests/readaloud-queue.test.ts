@@ -57,7 +57,10 @@ test("enqueue beyond the limit throws the parity error message", async () => {
   queue.enqueue(item("first"));
   for (let i = 0; i < SPEECH_QUEUE_LIMIT; i += 1) queue.enqueue(item(`queued-${i}`));
   assert.equal(queue.size, SPEECH_QUEUE_LIMIT);
-  assert.throws(() => queue.enqueue(item("overflow")), /読み上げキューが上限（50件）に達しています。/);
+  assert.throws(
+    () => queue.enqueue(item("overflow")),
+    /読み上げキューが上限（50件）に達しています。/,
+  );
   release();
   await waitFor(() => processed === SPEECH_QUEUE_LIMIT + 1);
 });

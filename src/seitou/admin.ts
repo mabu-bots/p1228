@@ -22,7 +22,12 @@ import { voiceLogSettingKey } from "./voice-log.js";
 import { moveSticky } from "./sticky.js";
 import { sendLog } from "./log.js";
 import { replyEphemeral } from "./reply.js";
-import { addGuildRole, deleteChannelMessage, isNotFoundError, sendChannelMessage } from "./discord-ops.js";
+import {
+  addGuildRole,
+  deleteChannelMessage,
+  isNotFoundError,
+  sendChannelMessage,
+} from "./discord-ops.js";
 
 // ------------------------------------------
 // 振り分け
@@ -34,7 +39,9 @@ export async function handleAdminCommand(
   interaction: ChatInputCommandInteraction,
 ): Promise<boolean> {
   const name = interaction.commandName;
-  if (!["welcome", "goodbye", "autorole", "blacklist", "logs", "sticky", "role-panel"].includes(name)) {
+  if (
+    !["welcome", "goodbye", "autorole", "blacklist", "logs", "sticky", "role-panel"].includes(name)
+  ) {
     return false;
   }
   const guildId = interaction.guildId!;
@@ -52,7 +59,10 @@ export async function handleAdminCommand(
   } else if (name === "logs") {
     const result = handleLogs(deps, guildId, sub, interaction);
     if (result === null) {
-      await replyEphemeral(interaction, "VCカテゴリー別・チャンネル別の設定には target_id が必要です。");
+      await replyEphemeral(
+        interaction,
+        "VCカテゴリー別・チャンネル別の設定には target_id が必要です。",
+      );
       return true;
     }
     message = result;
@@ -111,7 +121,9 @@ async function handleAutorole(
       deps.settings.set(guildId, "autorole", null);
       return "自動ロールを無効にしました（ユーザー用・Bot用とも）。";
     }
-    const current = normalizeAutoRole(getSetting<AutoRoleSettings | null>(settings, "autorole", null));
+    const current = normalizeAutoRole(
+      getSetting<AutoRoleSettings | null>(settings, "autorole", null),
+    );
     if (target === "user") delete current.user_role_id;
     else if (target === "bot") delete current.bot_role_id;
     if (!current.user_role_id && !current.bot_role_id) {
@@ -138,7 +150,6 @@ async function handleAutorole(
   refreshed.set("autorole", next);
   return `自動ロールを設定しました。現在の設定 — ${formatAutoRoleSettings(refreshed)}`;
 }
-
 
 // ------------------------------------------
 // ブラックリスト
@@ -295,15 +306,30 @@ export async function handleRolePanelButton(
     return;
   }
   if (deps.store.isGuildBlacklisted(guildId, userId)) {
-    logger.warn("role_panel_denied_by_blacklist", { guild_id: guildId, user_id: userId, event_id: interaction.id });
-    await sendLog(deps, settings, "autorole_refused", `ブラックリスト対象者のロールパネル操作を拒否しました (\`${userId}\`)`);
-    await interaction.reply({ content: "このサーバーではロールを付与できません。", flags: MessageFlags.Ephemeral });
+    logger.warn("role_panel_denied_by_blacklist", {
+      guild_id: guildId,
+      user_id: userId,
+      event_id: interaction.id,
+    });
+    await sendLog(
+      deps,
+      settings,
+      "autorole_refused",
+      `ブラックリスト対象者のロールパネル操作を拒否しました (\`${userId}\`)`,
+    );
+    await interaction.reply({
+      content: "このサーバーではロールを付与できません。",
+      flags: MessageFlags.Ephemeral,
+    });
     return;
   }
   await interaction.deferUpdate();
   try {
     await addGuildRole(deps.client, guildId, userId, roleId);
-    await interaction.followUp({ content: "ロールを付与しました。", flags: MessageFlags.Ephemeral });
+    await interaction.followUp({
+      content: "ロールを付与しました。",
+      flags: MessageFlags.Ephemeral,
+    });
   } catch (error) {
     logger.error("role_panel_grant_failed", {
       guild_id: guildId,

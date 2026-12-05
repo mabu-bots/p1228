@@ -17,7 +17,13 @@
 export type BotId = "general" | "backstage" | "tsuyu" | "read_aloud_a" | "read_aloud_b";
 
 // 全 Bot の一覧（起動順）。
-export const BOT_IDS: readonly BotId[] = ["general", "backstage", "tsuyu", "read_aloud_a", "read_aloud_b"] as const;
+export const BOT_IDS: readonly BotId[] = [
+  "general",
+  "backstage",
+  "tsuyu",
+  "read_aloud_a",
+  "read_aloud_b",
+] as const;
 
 export interface BotConfig {
   // Bot の識別子
@@ -168,9 +174,7 @@ export function selectBotIds(argv: readonly string[]): BotId[] {
   const arg = argv[0]?.trim().toLowerCase();
   if (arg === undefined || arg === "" || arg === "all") return [...BOT_IDS];
   if ((BOT_IDS as readonly string[]).includes(arg)) return [arg as BotId];
-  throw new Error(
-    `不明な Bot 指定です: ${argv[0]}（指定可能: ${BOT_IDS.join(" / ")} / all）`,
-  );
+  throw new Error(`不明な Bot 指定です: ${argv[0]}（指定可能: ${BOT_IDS.join(" / ")} / all）`);
 }
 
 // トークン未設定の Bot だけを取り出す（起動前の確認用）。

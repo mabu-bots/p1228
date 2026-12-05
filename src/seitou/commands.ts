@@ -31,7 +31,11 @@ const welcome = new SlashCommandBuilder()
       .setName("set")
       .setDescription("参加時メッセージを設定")
       .addChannelOption((option) =>
-        option.setName("channel").setDescription("送信先").setRequired(true).addChannelTypes(ChannelType.GuildText),
+        option
+          .setName("channel")
+          .setDescription("送信先")
+          .setRequired(true)
+          .addChannelTypes(ChannelType.GuildText),
       )
       .addStringOption((option) =>
         option
@@ -51,7 +55,11 @@ const goodbye = new SlashCommandBuilder()
       .setName("set")
       .setDescription("退出時メッセージを設定")
       .addChannelOption((option) =>
-        option.setName("channel").setDescription("送信先").setRequired(true).addChannelTypes(ChannelType.GuildText),
+        option
+          .setName("channel")
+          .setDescription("送信先")
+          .setRequired(true)
+          .addChannelTypes(ChannelType.GuildText),
       )
       .addStringOption((option) =>
         option
@@ -70,7 +78,9 @@ const autorole = new SlashCommandBuilder()
     sub
       .setName("set")
       .setDescription("自動付与するロールを設定（ユーザー用／Bot用のどちらか、または両方を指定）")
-      .addRoleOption((option) => option.setName("user_role").setDescription("通常ユーザーに付与するロール"))
+      .addRoleOption((option) =>
+        option.setName("user_role").setDescription("通常ユーザーに付与するロール"),
+      )
       .addRoleOption((option) => option.setName("bot_role").setDescription("Botに付与するロール")),
   )
   .addSubcommand((sub: Sub) =>
@@ -97,14 +107,20 @@ const blacklist = new SlashCommandBuilder()
     sub
       .setName("add")
       .setDescription("ユーザーをブラックリストに追加")
-      .addUserOption((option) => option.setName("user").setDescription("対象ユーザー").setRequired(true))
-      .addStringOption((option) => option.setName("reason").setDescription("理由").setMaxLength(500)),
+      .addUserOption((option) =>
+        option.setName("user").setDescription("対象ユーザー").setRequired(true),
+      )
+      .addStringOption((option) =>
+        option.setName("reason").setDescription("理由").setMaxLength(500),
+      ),
   )
   .addSubcommand((sub: Sub) =>
     sub
       .setName("remove")
       .setDescription("ユーザーをブラックリストから削除")
-      .addUserOption((option) => option.setName("user").setDescription("対象ユーザー").setRequired(true)),
+      .addUserOption((option) =>
+        option.setName("user").setDescription("対象ユーザー").setRequired(true),
+      ),
   );
 
 // ログ種別の選択肢（set / disable で共用。旧定義と同一）。
@@ -132,7 +148,11 @@ const logs = new SlashCommandBuilder()
       .setName("set")
       .setDescription("ログ送信先を設定")
       .addStringOption((option) =>
-        option.setName("event").setDescription("ログ種別").setRequired(true).addChoices(...logEventChoices),
+        option
+          .setName("event")
+          .setDescription("ログ種別")
+          .setRequired(true)
+          .addChoices(...logEventChoices),
       )
       .addChannelOption((option) =>
         option
@@ -142,7 +162,9 @@ const logs = new SlashCommandBuilder()
           .addChannelTypes(ChannelType.GuildText),
       )
       .addStringOption((option) =>
-        option.setName("target_id").setDescription("VCのカテゴリーIDまたはチャンネルID（VC種別の場合）"),
+        option
+          .setName("target_id")
+          .setDescription("VCのカテゴリーIDまたはチャンネルID（VC種別の場合）"),
       ),
   )
   .addSubcommand((sub: Sub) =>
@@ -150,10 +172,16 @@ const logs = new SlashCommandBuilder()
       .setName("disable")
       .setDescription("ログ送信先を解除")
       .addStringOption((option) =>
-        option.setName("event").setDescription("ログ種別").setRequired(true).addChoices(...logEventChoices),
+        option
+          .setName("event")
+          .setDescription("ログ種別")
+          .setRequired(true)
+          .addChoices(...logEventChoices),
       )
       .addStringOption((option) =>
-        option.setName("target_id").setDescription("VCのカテゴリーIDまたはチャンネルID（VC種別の場合）"),
+        option
+          .setName("target_id")
+          .setDescription("VCのカテゴリーIDまたはチャンネルID（VC種別の場合）"),
       ),
   );
 
@@ -172,7 +200,11 @@ const sticky = new SlashCommandBuilder()
           .addChannelTypes(ChannelType.GuildText),
       )
       .addStringOption((option) =>
-        option.setName("message").setDescription("固定する本文").setRequired(true).setMaxLength(2000),
+        option
+          .setName("message")
+          .setDescription("固定する本文")
+          .setRequired(true)
+          .setMaxLength(2000),
       ),
   )
   .addSubcommand((sub: Sub) =>
@@ -198,7 +230,11 @@ const rolePanel = new SlashCommandBuilder()
       .setName("remove")
       .setDescription("投稿済みパネルを削除")
       .addStringOption((option) =>
-        option.setName("message_id").setDescription("パネルメッセージのID").setRequired(true).setMaxLength(32),
+        option
+          .setName("message_id")
+          .setDescription("パネルメッセージのID")
+          .setRequired(true)
+          .setMaxLength(32),
       )
       .addChannelOption((option) =>
         option
@@ -213,14 +249,21 @@ const rolePanel = new SlashCommandBuilder()
       .setName("create")
       .setDescription("最大5個のロールボタンを作成")
       .addChannelOption((option) =>
-        option.setName("channel").setDescription("投稿先").setRequired(true).addChannelTypes(ChannelType.GuildText),
+        option
+          .setName("channel")
+          .setDescription("投稿先")
+          .setRequired(true)
+          .addChannelTypes(ChannelType.GuildText),
       )
       .addStringOption((option) =>
         option.setName("title").setDescription("パネルの説明").setRequired(true).setMaxLength(500),
       );
     for (let index = 1; index <= 5; index++) {
       sub.addRoleOption((option) =>
-        option.setName(`role${index}`).setDescription(`ロール${index}`).setRequired(index === 1),
+        option
+          .setName(`role${index}`)
+          .setDescription(`ロール${index}`)
+          .setRequired(index === 1),
       );
       sub.addStringOption((option) =>
         option.setName(`label${index}`).setDescription(`ボタン${index}の表示名`).setMaxLength(80),
@@ -233,16 +276,32 @@ const gameConfig = new SlashCommandBuilder()
   .setName("game-config")
   .setDescription("ポイント獲得と抽選のルールを設定します")
   .addIntegerOption((option) =>
-    option.setName("points_per_message").setDescription("メッセージ1回の獲得ポイント").setMinValue(1).setMaxValue(1000),
+    option
+      .setName("points_per_message")
+      .setDescription("メッセージ1回の獲得ポイント")
+      .setMinValue(1)
+      .setMaxValue(1000),
   )
   .addIntegerOption((option) =>
-    option.setName("cooldown_seconds").setDescription("獲得クールダウン（秒）").setMinValue(0).setMaxValue(86400),
+    option
+      .setName("cooldown_seconds")
+      .setDescription("獲得クールダウン（秒）")
+      .setMinValue(0)
+      .setMaxValue(86400),
   )
   .addIntegerOption((option) =>
-    option.setName("daily_limit").setDescription("1日の獲得上限").setMinValue(1).setMaxValue(100000),
+    option
+      .setName("daily_limit")
+      .setDescription("1日の獲得上限")
+      .setMinValue(1)
+      .setMaxValue(100000),
   )
   .addIntegerOption((option) =>
-    option.setName("lottery_cost").setDescription("抽選に必要なポイント").setMinValue(1).setMaxValue(100000),
+    option
+      .setName("lottery_cost")
+      .setDescription("抽選に必要なポイント")
+      .setMinValue(1)
+      .setMaxValue(100000),
   )
   .addIntegerOption((option) =>
     option
@@ -252,14 +311,24 @@ const gameConfig = new SlashCommandBuilder()
       .setMaxValue(1000000),
   )
   .addIntegerOption((option) =>
-    option.setName("lottery_chance").setDescription("当選確率（%）").setMinValue(0).setMaxValue(100),
+    option
+      .setName("lottery_chance")
+      .setDescription("当選確率（%）")
+      .setMinValue(0)
+      .setMaxValue(100),
   );
 
-const omikuji = new SlashCommandBuilder().setName("omikuji").setDescription("1日1回おみくじを引きます");
+const omikuji = new SlashCommandBuilder()
+  .setName("omikuji")
+  .setDescription("1日1回おみくじを引きます");
 
-const points = new SlashCommandBuilder().setName("points").setDescription("ポイント残高を確認します");
+const points = new SlashCommandBuilder()
+  .setName("points")
+  .setDescription("ポイント残高を確認します");
 
-const lottery = new SlashCommandBuilder().setName("lottery").setDescription("ポイントを使って抽選します");
+const lottery = new SlashCommandBuilder()
+  .setName("lottery")
+  .setDescription("ポイントを使って抽選します");
 
 const shop = new SlashCommandBuilder()
   .setName("shop")
@@ -270,19 +339,34 @@ const shop = new SlashCommandBuilder()
       .setName("add")
       .setDescription("ロール商品を登録")
       .addStringOption((option) =>
-        option.setName("item_id").setDescription("商品ID（英数字・ハイフン）").setRequired(true).setMaxLength(50),
+        option
+          .setName("item_id")
+          .setDescription("商品ID（英数字・ハイフン）")
+          .setRequired(true)
+          .setMaxLength(50),
       )
-      .addStringOption((option) => option.setName("name").setDescription("商品名").setRequired(true).setMaxLength(100))
+      .addStringOption((option) =>
+        option.setName("name").setDescription("商品名").setRequired(true).setMaxLength(100),
+      )
       .addIntegerOption((option) =>
-        option.setName("price").setDescription("価格").setRequired(true).setMinValue(1).setMaxValue(1000000),
+        option
+          .setName("price")
+          .setDescription("価格")
+          .setRequired(true)
+          .setMinValue(1)
+          .setMaxValue(1000000),
       )
-      .addRoleOption((option) => option.setName("role").setDescription("購入時に付与するロール").setRequired(true)),
+      .addRoleOption((option) =>
+        option.setName("role").setDescription("購入時に付与するロール").setRequired(true),
+      ),
   );
 
 const buy = new SlashCommandBuilder()
   .setName("buy")
   .setDescription("ポイントショップの商品を購入します")
-  .addStringOption((option) => option.setName("item_id").setDescription("商品ID").setRequired(true).setMaxLength(50));
+  .addStringOption((option) =>
+    option.setName("item_id").setDescription("商品ID").setRequired(true).setMaxLength(50),
+  );
 
 const vcAuto = new SlashCommandBuilder()
   .setName("vc-auto")
@@ -318,7 +402,9 @@ const vcAuto = new SlashCommandBuilder()
           .addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice),
       ),
   )
-  .addSubcommand((sub: Sub) => sub.setName("list").setDescription("登録済みロビーと生成中の一時VCを表示"));
+  .addSubcommand((sub: Sub) =>
+    sub.setName("list").setDescription("登録済みロビーと生成中の一時VCを表示"),
+  );
 
 const ticket = new SlashCommandBuilder()
   .setName("ticket")
@@ -341,7 +427,9 @@ const ticket = new SlashCommandBuilder()
           .setRequired(true)
           .addChannelTypes(ChannelType.GuildCategory),
       )
-      .addRoleOption((option) => option.setName("staff_role").setDescription("対応する運営ロール").setRequired(true))
+      .addRoleOption((option) =>
+        option.setName("staff_role").setDescription("対応する運営ロール").setRequired(true),
+      )
       .addChannelOption((option) =>
         option
           .setName("record_channel")
@@ -349,7 +437,9 @@ const ticket = new SlashCommandBuilder()
           .addChannelTypes(ChannelType.GuildForum),
       ),
   )
-  .addSubcommand((sub: Sub) => sub.setName("close").setDescription("このチケットをクローズ（記録して削除）"));
+  .addSubcommand((sub: Sub) =>
+    sub.setName("close").setDescription("このチケットをクローズ（記録して削除）"),
+  );
 
 const tsukigakure = new SlashCommandBuilder()
   .setName("tsukigakure")
@@ -373,27 +463,38 @@ const tsukigakure = new SlashCommandBuilder()
           .addChannelTypes(ChannelType.GuildCategory),
       )
       .addRoleOption((option) =>
-        option.setName("staff_role").setDescription("月隠れ担当ロール（このロールだけが相談を閲覧できます）").setRequired(true),
+        option
+          .setName("staff_role")
+          .setDescription("月隠れ担当ロール（このロールだけが相談を閲覧できます）")
+          .setRequired(true),
       ),
   )
   .addSubcommand((sub: Sub) =>
     sub
       .setName("room")
       .setDescription("相談者と担当だけが見える限定チャンネルを作成")
-      .addUserOption((option) => option.setName("member").setDescription("相談者").setRequired(true)),
+      .addUserOption((option) =>
+        option.setName("member").setDescription("相談者").setRequired(true),
+      ),
   )
   .addSubcommand((sub: Sub) =>
     sub
       .setName("vc")
       .setDescription("特定の相手が接続できない専用VCを作成")
-      .addUserOption((option) => option.setName("member").setDescription("相談者").setRequired(true))
-      .addUserOption((option) => option.setName("block").setDescription("接続を拒否する相手").setRequired(true)),
+      .addUserOption((option) =>
+        option.setName("member").setDescription("相談者").setRequired(true),
+      )
+      .addUserOption((option) =>
+        option.setName("block").setDescription("接続を拒否する相手").setRequired(true),
+      ),
   );
 
 const ai = new SlashCommandBuilder()
   .setName("ai")
   .setDescription("ローカルAIに質問します")
-  .addStringOption((option) => option.setName("prompt").setDescription("質問・お題").setRequired(true).setMaxLength(500));
+  .addStringOption((option) =>
+    option.setName("prompt").setDescription("質問・お題").setRequired(true).setMaxLength(500),
+  );
 
 const ping = new SlashCommandBuilder().setName("ping").setDescription("星燈の応答状態を確認します");
 
@@ -433,8 +534,8 @@ const backstageBuilders: CommandBuilder[] = [
 ];
 
 // 星燈（表側）が登録するコマンド定義一式。
-export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = frontBuilders.map((builder) =>
-  builder.toJSON(),
+export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = frontBuilders.map(
+  (builder) => builder.toJSON(),
 );
 
 // 影縫（裏方）が登録するコマンド定義一式。

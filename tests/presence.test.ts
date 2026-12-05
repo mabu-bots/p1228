@@ -118,10 +118,7 @@ test("presenceCycleText: odd Unix minutes show the JST clock", () => {
 });
 
 test("presenceCycleText: a null start falls back to the current time (0分)", () => {
-  assert.equal(
-    presenceCycleText("紡言", "声をお届け中", null, 2 * MIN),
-    "紡言 | 声をお届け中 0分",
-  );
+  assert.equal(presenceCycleText("紡言", "声をお届け中", null, 2 * MIN), "紡言 | 声をお届け中 0分");
 });
 
 test("nextPresenceSend: leads the next boundary by PRESENCE_SEND_LEAD_MS", () => {
@@ -267,10 +264,7 @@ test("cycle: failure display overrides the rotation and stops boundary sends", (
   assert.equal(sent[sent.length - 1].activity.type, ActivityType.Playing);
   clock.advance(MIN);
   assert.equal(sent.length, beforeFailure + 3);
-  assert.equal(
-    (sent[sent.length - 1].at + PRESENCE_SEND_LEAD_MS) % MIN,
-    0,
-  );
+  assert.equal((sent[sent.length - 1].at + PRESENCE_SEND_LEAD_MS) % MIN, 0);
 });
 
 test("cycle: setFailed with the same state does not resend", () => {

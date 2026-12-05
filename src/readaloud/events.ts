@@ -192,7 +192,9 @@ async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction):
     await command.deferReply({ flags: MessageFlags.Ephemeral });
     try {
       const speakers = await service.listSpeakers();
-      const lines = speakers.map((speaker) => `${speaker.id}: ${speaker.character}（${speaker.style}）`);
+      const lines = speakers.map(
+        (speaker) => `${speaker.id}: ${speaker.character}（${speaker.style}）`,
+      );
       // 2,000字制限に収まるよう分割して送る（先頭は defer の編集）。
       const chunks: string[] = [];
       let current = "使える話者一覧（ID: キャラクター（スタイル））";
@@ -498,7 +500,9 @@ async function handleTranscribeCommand(
     });
     execLog(name, guildId || undefined, command.channelId, userId);
   } catch (error) {
-    await command.editReply({ content: `文字起こしを開始できませんでした: ${errorMessage(error)}` });
+    await command.editReply({
+      content: `文字起こしを開始できませんでした: ${errorMessage(error)}`,
+    });
     execLog(name, guildId || undefined, command.channelId, userId, error);
   }
 }

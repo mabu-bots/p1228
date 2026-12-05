@@ -108,10 +108,10 @@ test("fetchSiteNotifyPage sends the bearer secret and parses the page", async ()
   const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
     seenUrl = String(url);
     seenAuth = new Headers(init?.headers).get("authorization");
-    return new Response(
-      JSON.stringify({ items: [item(5)], latestId: 5 }),
-      { status: 200, headers: { "content-type": "application/json" } },
-    );
+    return new Response(JSON.stringify({ items: [item(5)], latestId: 5 }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
   }) as typeof fetch;
   const page = await fetchSiteNotifyPage("https://example.com", "s3cret", "contact", 4, fakeFetch);
   assert.equal(seenUrl, "https://example.com/api/integration/notifications?kind=contact&after=4");
@@ -121,8 +121,7 @@ test("fetchSiteNotifyPage sends the bearer secret and parses the page", async ()
 });
 
 test("fetchSiteNotifyPage rejects non-200 and malformed bodies", async () => {
-  const notOk = (async () =>
-    new Response("nope", { status: 503 })) as unknown as typeof fetch;
+  const notOk = (async () => new Response("nope", { status: 503 })) as unknown as typeof fetch;
   await assert.rejects(
     () => fetchSiteNotifyPage("https://example.com", "s", "application", 0, notOk),
     /503/,

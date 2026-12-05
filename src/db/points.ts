@@ -68,14 +68,10 @@ export function listPointLedger(
 }
 
 // event_key で台帳を1件取得する（冪等性の確認用。無ければ null）。
-export function getPointLedgerByEventKey(
-  ctx: DbContext,
-  eventKey: string,
-): PointLedgerRow | null {
+export function getPointLedgerByEventKey(ctx: DbContext, eventKey: string): PointLedgerRow | null {
   return (
-    (ctx.db
-      .prepare("SELECT * FROM point_ledger WHERE event_key = ?")
-      .get(eventKey) as PointLedgerRow | undefined) ?? null
+    (ctx.db.prepare("SELECT * FROM point_ledger WHERE event_key = ?").get(eventKey) as
+      PointLedgerRow | undefined) ?? null
   );
 }
 
@@ -89,18 +85,15 @@ export function getStarFeatureAction(
   eventKey: string,
 ): StarFeatureActionRow | null {
   return (
-    (ctx.db
-      .prepare("SELECT * FROM star_feature_actions WHERE event_key = ?")
-      .get(eventKey) as StarFeatureActionRow | undefined) ?? null
+    (ctx.db.prepare("SELECT * FROM star_feature_actions WHERE event_key = ?").get(eventKey) as
+      StarFeatureActionRow | undefined) ?? null
   );
 }
 
 // 処理結果を保存する。
 export function putStarFeatureAction(ctx: DbContext, eventKey: string, resultJson: string): void {
   ctx.db
-    .prepare(
-      "INSERT INTO star_feature_actions(event_key, result_json, created_at) VALUES(?, ?, ?)",
-    )
+    .prepare("INSERT INTO star_feature_actions(event_key, result_json, created_at) VALUES(?, ?, ?)")
     .run(eventKey, resultJson, ctx.now());
 }
 
@@ -187,7 +180,14 @@ export function earnPoints(
 // 抽選を行う。同じ event の再実行は保存済み結果を返す。
 export function drawLottery(
   ctx: DbContext,
-  args: { guildId: string; userId: string; eventId: string; cost: number; prize: number; chance: number },
+  args: {
+    guildId: string;
+    userId: string;
+    eventId: string;
+    cost: number;
+    prize: number;
+    chance: number;
+  },
 ): { points: PointResult; won: boolean } {
   const { guildId, userId, eventId, cost, prize, chance } = args;
   if (
@@ -253,15 +253,17 @@ export function getOmikujiDraw(
 ): OmikujiDrawRow | null {
   return (
     (ctx.db
-      .prepare(
-        "SELECT * FROM omikuji_draws WHERE guild_id = ? AND user_id = ? AND draw_date = ?",
-      )
+      .prepare("SELECT * FROM omikuji_draws WHERE guild_id = ? AND user_id = ? AND draw_date = ?")
       .get(guildId, userId, drawDate) as OmikujiDrawRow | undefined) ?? null
   );
 }
 
 // ユーザーのおみくじ履歴を新しい順に返す。
-export function listOmikujiDraws(ctx: DbContext, guildId: string, userId: string): OmikujiDrawRow[] {
+export function listOmikujiDraws(
+  ctx: DbContext,
+  guildId: string,
+  userId: string,
+): OmikujiDrawRow[] {
   return ctx.db
     .prepare(
       "SELECT * FROM omikuji_draws WHERE guild_id = ? AND user_id = ? ORDER BY draw_date DESC",

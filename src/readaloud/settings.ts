@@ -37,10 +37,7 @@ export const DEFAULT_READ_ALOUD_SETTINGS: ReadAloudSettings = {
 
 // 設定スナップショットの供給元（Store が構造的に満たす）。
 export interface SettingsSnapshotSource {
-  getReadAloudSettings(
-    scope: string,
-    scopeId: string,
-  ): { settingsJson: string; revision: number };
+  getReadAloudSettings(scope: string, scopeId: string): { settingsJson: string; revision: number };
 }
 
 export interface ResolvedReadAloudSettings {
@@ -65,7 +62,8 @@ function parsePartialSettings(settingsJson: string): Partial<ReadAloudSettings> 
   }
   const partial: Partial<ReadAloudSettings> = {};
   if (typeof parsed.enabled === "boolean") partial.enabled = parsed.enabled;
-  if (typeof parsed.speed === "number" && Number.isFinite(parsed.speed)) partial.speed = parsed.speed;
+  if (typeof parsed.speed === "number" && Number.isFinite(parsed.speed))
+    partial.speed = parsed.speed;
   if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) {
     partial.volume = parsed.volume;
   }

@@ -3,7 +3,13 @@
 // ==========================================
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AiBusyError, buildAiRequestBody, chatWithAi, extractAiContent, isAiBusy } from "../src/seitou/ai.js";
+import {
+  AiBusyError,
+  buildAiRequestBody,
+  chatWithAi,
+  extractAiContent,
+  isAiBusy,
+} from "../src/seitou/ai.js";
 
 test("buildAiRequestBody: system + user と生成パラメータ", () => {
   const body = buildAiRequestBody("こんにちは") as {
@@ -20,7 +26,10 @@ test("buildAiRequestBody: system + user と生成パラメータ", () => {
 
 test("extractAiContent: 本文を取り出し、空応答は例外", () => {
   assert.equal(extractAiContent({ choices: [{ message: { content: "回答" } }] }), "回答");
-  assert.throws(() => extractAiContent({ choices: [{ message: { content: "  " } }] }), /empty response/);
+  assert.throws(
+    () => extractAiContent({ choices: [{ message: { content: "  " } }] }),
+    /empty response/,
+  );
   assert.throws(() => extractAiContent({ choices: [] }), /empty response/);
   assert.throws(() => extractAiContent(null), /empty response/);
 });

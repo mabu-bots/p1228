@@ -11,7 +11,16 @@
 // 接続しない形でテストできるようにする。
 
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, readdir, rename, stat, unlink, utimes, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  stat,
+  unlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 
 // ------------------------------------------
@@ -109,7 +118,12 @@ export class VoicevoxEngine {
 
   // audio_query を取得し、話速・音量を反映して synthesis する。
   // 戻り値は WAV のバイト列。失敗は例外にする。
-  async synthesize(text: string, speakerId: number, speed: number, volume: number): Promise<Buffer> {
+  async synthesize(
+    text: string,
+    speakerId: number,
+    speed: number,
+    volume: number,
+  ): Promise<Buffer> {
     if (!text.trim()) throw new Error("Audio text is empty");
     const queryUrl = new URL(`${this.baseUrl}/audio_query`);
     queryUrl.searchParams.set("text", text);
