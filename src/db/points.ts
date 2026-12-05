@@ -1,7 +1,7 @@
 // ==========================================
-// 🎮 ポイント・おみくじ・抽選のアクセサ
+// ポイント・おみくじ・抽選のアクセサ
 // ==========================================
-// 🎮 point_accounts / point_ledger / omikuji_draws /
+// point_accounts / point_ledger / omikuji_draws /
 // star_feature_actions の読み書き。旧実装（Go の star_features.go）
 // の取引（報酬・抽選・おみくじ）を意味そのままに移したもの。
 // 冪等性は旧実装と同じく event_key（point_ledger）と
@@ -22,10 +22,10 @@ export interface PointResult {
 }
 
 // ------------------------------------------
-// 💰 ポイント口座と台帳（素の読み書き）
+// ポイント口座と台帳（素の読み書き）
 // ------------------------------------------
 
-// 💰 口座行を取得する（無ければ null）。
+// 口座行を取得する（無ければ null）。
 export function getPointAccountRow(
   ctx: DbContext,
   guildId: string,
@@ -38,7 +38,7 @@ export function getPointAccountRow(
   );
 }
 
-// 💰 残高だけを取得する。口座が無い場合は 0（旧 GetPointAccount 相当）。
+// 残高だけを取得する。口座が無い場合は 0（旧 GetPointAccount 相当）。
 export function getPointBalance(ctx: DbContext, guildId: string, userId: string): number {
   const row = ctx.db
     .prepare("SELECT balance FROM point_accounts WHERE guild_id = ? AND user_id = ?")
@@ -46,14 +46,14 @@ export function getPointBalance(ctx: DbContext, guildId: string, userId: string)
   return row?.balance ?? 0;
 }
 
-// 💰 ギルドの全口座を返す。
+// ギルドの全口座を返す。
 export function listPointAccounts(ctx: DbContext, guildId: string): PointAccountRow[] {
   return ctx.db
     .prepare("SELECT * FROM point_accounts WHERE guild_id = ? ORDER BY user_id")
     .all(guildId) as PointAccountRow[];
 }
 
-// 💰 台帳を新しい順に返す（件数指定可）。
+// 台帳を新しい順に返す（件数指定可）。
 export function listPointLedger(
   ctx: DbContext,
   guildId: string,
@@ -67,7 +67,7 @@ export function listPointLedger(
     .all(guildId, userId, limit) as PointLedgerRow[];
 }
 
-// 💰 event_key で台帳を1件取得する（冪等性の確認用。無ければ null）。
+// event_key で台帳を1件取得する（冪等性の確認用。無ければ null）。
 export function getPointLedgerByEventKey(
   ctx: DbContext,
   eventKey: string,
@@ -80,10 +80,10 @@ export function getPointLedgerByEventKey(
 }
 
 // ------------------------------------------
-// ⭐ 機能アクションの冪等性（star_feature_actions）
+// 機能アクションの冪等性（star_feature_actions）
 // ------------------------------------------
 
-// ⭐ 保存済みの処理結果を取得する（無ければ null）。
+// 保存済みの処理結果を取得する（無ければ null）。
 export function getStarFeatureAction(
   ctx: DbContext,
   eventKey: string,
@@ -95,7 +95,7 @@ export function getStarFeatureAction(
   );
 }
 
-// ⭐ 処理結果を保存する。
+// 処理結果を保存する。
 export function putStarFeatureAction(ctx: DbContext, eventKey: string, resultJson: string): void {
   ctx.db
     .prepare(
@@ -105,10 +105,10 @@ export function putStarFeatureAction(ctx: DbContext, eventKey: string, resultJso
 }
 
 // ------------------------------------------
-// 💰 メッセージ報酬（旧 EarnPoints 相当）
+// メッセージ報酬（旧 EarnPoints 相当）
 // ------------------------------------------
 
-// 💰 報酬を付与する。クールダウン・UTC 日次上限・event の冪等性を
+// 報酬を付与する。クールダウン・UTC 日次上限・event の冪等性を
 // 旧実装と同じ条件で判定し、付与できなければ残高だけを返す。
 export function earnPoints(
   ctx: DbContext,
@@ -143,7 +143,7 @@ export function earnPoints(
     const lastEarned = existing?.last_earned_at ?? "";
     if (earnedDate !== date) earnedToday = 0;
 
-    // 📝 同じ event の二重付与は台帳の event_key で防ぐ。
+    // 同じ event の二重付与は台帳の event_key で防ぐ。
     const already = getPointLedgerByEventKey(ctx, `earn:${eventId}`);
     let allowed = already === null && earnedToday < dailyLimit;
     if (allowed && lastEarned !== "") {
@@ -181,10 +181,10 @@ export function earnPoints(
 }
 
 // ------------------------------------------
-// 🎲 抽選（旧 DrawLottery 相当）
+// 抽選（旧 DrawLottery 相当）
 // ------------------------------------------
 
-// 🎲 抽選を行う。同じ event の再実行は保存済み結果を返す。
+// 抽選を行う。同じ event の再実行は保存済み結果を返す。
 export function drawLottery(
   ctx: DbContext,
   args: { guildId: string; userId: string; eventId: string; cost: number; prize: number; chance: number },
@@ -232,7 +232,7 @@ export function drawLottery(
 }
 
 // ------------------------------------------
-// 🎴 おみくじ（旧 DrawOmikuji 相当）
+// おみくじ（旧 DrawOmikuji 相当）
 // ------------------------------------------
 
 export const OMIKUJI_RESULTS: readonly string[] = [
@@ -244,7 +244,7 @@ export const OMIKUJI_RESULTS: readonly string[] = [
   "凶",
 ] as const;
 
-// 🎴 その日のおみくじ記録を取得する（無ければ null）。
+// その日のおみくじ記録を取得する（無ければ null）。
 export function getOmikujiDraw(
   ctx: DbContext,
   guildId: string,
@@ -260,7 +260,7 @@ export function getOmikujiDraw(
   );
 }
 
-// 🎴 ユーザーのおみくじ履歴を新しい順に返す。
+// ユーザーのおみくじ履歴を新しい順に返す。
 export function listOmikujiDraws(ctx: DbContext, guildId: string, userId: string): OmikujiDrawRow[] {
   return ctx.db
     .prepare(
@@ -269,7 +269,7 @@ export function listOmikujiDraws(ctx: DbContext, guildId: string, userId: string
     .all(guildId, userId) as OmikujiDrawRow[];
 }
 
-// 🎴 おみくじを引く。UTC 日付で1日1回。同じ event の再実行は
+// おみくじを引く。UTC 日付で1日1回。同じ event の再実行は
 // 保存済み結果を返す。既に引いている場合は例外にする。
 export function drawOmikuji(
   ctx: DbContext,

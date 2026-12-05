@@ -1,19 +1,19 @@
 // ==========================================
-// 📝 ロガー（JSON 形式＋[exec] 統一形式）
+// ロガー（JSON 形式＋[exec] 統一形式）
 // ==========================================
-// 📝 旧実装（workers/src/core/logger.ts）の移植。
+// 旧実装（workers/src/core/logger.ts）の移植。
 // イベントログは JSON 1行形式で標準出力へ、コマンド実行ログは
 // `[exec]` 統一形式で記録する。秘匿情報らしきキー（token / secret /
 // authorization / password / content / message_body）は伏せ字にする。
 
 // ------------------------------------------
-// 🔒 秘匿情報のマスキング
+// 秘匿情報のマスキング
 // ------------------------------------------
 const secretKeys = /token|secret|authorization|password|content|message_body/i;
 
 function sanitize(value: unknown, key = ""): unknown {
   if (secretKeys.test(key)) return "[REDACTED]";
-  // 🔒 キーの文脈を残す：秘匿キー配下の配列（例："tokens": [...]）は
+  // キーの文脈を残す：秘匿キー配下の配列（例："tokens": [...]）は
   // 要素も伏せ字にする。
   if (Array.isArray(value)) return value.map((item) => sanitize(item, key));
   if (value && typeof value === "object") {
@@ -27,10 +27,10 @@ function sanitizeFields(fields: Record<string, unknown>): Record<string, unknown
 }
 
 // ------------------------------------------
-// 📝 イベントログ
+// イベントログ
 // ------------------------------------------
 
-// 📝 ログの service 名（Bot ごとに起動時に設定する。旧実装の
+// ログの service 名（Bot ごとに起動時に設定する。旧実装の
 // P1228_WORKER_ID 相当）。
 let logService = "p1228";
 
@@ -62,9 +62,9 @@ export const logger = {
 };
 
 // ------------------------------------------
-// 📝 コマンド実行ログ（[exec] 統一形式）
+// コマンド実行ログ（[exec] 統一形式）
 // ------------------------------------------
-// 📝 スラッシュコマンドの実行を標準出力へ1行で記録する:
+// スラッシュコマンドの実行を標準出力へ1行で記録する:
 //   [exec] <ISO時刻> cmd=<コマンド名> route=slash guild=<ID> channel=<ID> user=<ID> result=<ok|error>
 // 失敗時は末尾に error="<要点>" を付ける。記録するのはコマンド名・ID類・
 // 成否のみで、ユーザーの入力テキスト（オプション値）は記録しない。

@@ -1,7 +1,7 @@
 // ==========================================
-// 🎮 プレゼンス・サイクル（3 Bot 共通）
+// プレゼンス・サイクル（3 Bot 共通）
 // ==========================================
-// 🎮 Playing（type 0）で1分ごとに次の2パターンを交互に表示する
+// Playing（type 0）で1分ごとに次の2パターンを交互に表示する
 // （数値仕様の正は DESIGN §3.2。旧実装 gateway_worker.go の移植）。
 //   パターンA: <表示名> | <watching文> <経過時間>
 //              例: 星燈 | サーバーを見守り中 1時間26分
@@ -14,11 +14,11 @@
 // 切り替わる。秒粒度の更新はしない（伝播は約20秒に5回が上限で、
 // 秒更新の配信率は実測23%だったため）。
 //
-// 📌 経過時間の起点はその Bot の READY 時刻。切断で破棄し次回 READY
+// 経過時間の起点はその Bot の READY 時刻。切断で破棄し次回 READY
 // で数え直し、RESUMED では保持する。
-// ⚠️ 障害時は Watching（type 3）の障害表示をローテーションより優先
+// 障害時は Watching（type 3）の障害表示をローテーションより優先
 // し、ローテーションを止める（旧実装の優先順位をそのまま維持）。
-// ⚠️ 送信予定時刻を過ぎていたら翌分の境界へ前進させる。この前進が
+// 送信予定時刻を過ぎていたら翌分の境界へ前進させる。この前進が
 // 無いと即時発火の連打になり、Gateway レート制限（close 4008）で
 // 全 Bot が切断する事故になる（旧実装の初版で実際に起きた）。
 
@@ -26,29 +26,29 @@ import { ActivityType } from "discord.js";
 import { logger } from "./logger.js";
 
 // ------------------------------------------
-// 🎮 定数
+// 定数
 // ------------------------------------------
 
-// ⏱️ 境界より前に送信するリード時間（ms）
+// ⏱ 境界より前に送信するリード時間（ms）
 export const PRESENCE_SEND_LEAD_MS = 200;
 
-// 🚨 障害時に表示する文言（旧実装と同一）
+// 障害時に表示する文言（旧実装と同一）
 export const PRESENCE_FAILURE_TEXT = "障害対応中：Worker応答なし";
 
-// 🎮 送信するプレゼンス1件分（discord.js の Client から切り離し、
+// 送信するプレゼンス1件分（discord.js の Client から切り離し、
 // テストでは送信関数を差し替えて検証する）
 export interface PresenceActivity {
-  // 📌 アクティビティ名（表示文字列）
+  // アクティビティ名（表示文字列）
   name: string;
-  // 📌 種別（通常時 Playing / 障害時 Watching）
+  // 種別（通常時 Playing / 障害時 Watching）
   type: ActivityType;
 }
 
 // ------------------------------------------
-// 🧮 純粋関数（時刻計算）
+// 純粋関数（時刻計算）
 // ------------------------------------------
 
-// ⏱️ 経過時間を分粒度で整形する（1時間26分 / 26分 / 0分）
+// ⏱ 経過時間を分粒度で整形する（1時間26分 / 26分 / 0分）
 export function formatElapsedMinutes(ms: number): string {
   const totalMinutes = Math.max(0, Math.floor(ms / 60_000));
   const hours = Math.floor(totalMinutes / 60);
@@ -58,12 +58,12 @@ export function formatElapsedMinutes(ms: number): string {
     : `${minutes}分`;
 }
 
-// 🎮 時刻 atMs の位相を返す（Unix 分の偶奇。0=経過時間 / 1=現在時刻）
+// 時刻 atMs の位相を返す（Unix 分の偶奇。0=経過時間 / 1=現在時刻）
 export function presencePhase(atMs: number): 0 | 1 {
   return (Math.floor(atMs / 60_000) % 2) as 0 | 1;
 }
 
-// 🎮 時刻 atMs におけるパターン文字列を返す。経過時間の起点が未確定
+// 時刻 atMs におけるパターン文字列を返す。経過時間の起点が未確定
 // （null）なら atMs 自身を起点とみなす（旧実装の readyAt zero 扱いと
 // 同じで、表示は 0分 になる）。
 export function presenceCycleText(
@@ -83,7 +83,7 @@ export function presenceCycleText(
 }
 
 // ⏰ 次の分の境界と、その値で先行送信すべき時刻を返す。送信予定時刻
-// を過ぎている場合は翌分の境界へ前進する（必須の前進処理。上の ⚠️ 参照）。
+// を過ぎている場合は翌分の境界へ前進する（必須の前進処理。上の 参照）。
 export function nextPresenceSend(nowMs: number): {
   sendAt: number;
   boundary: number;
@@ -98,10 +98,10 @@ export function nextPresenceSend(nowMs: number): {
 }
 
 // ------------------------------------------
-// 🕐 時計（テストで差し替え可能にする）
+// 時計（テストで差し替え可能にする）
 // ------------------------------------------
 
-// 🕐 PresenceCycle が使う時計とタイマーの抽象。既定は実時計で、
+// PresenceCycle が使う時計とタイマーの抽象。既定は実時計で、
 // タイマーは unref してプロセス終了を妨げないようにする。
 export interface PresenceClock {
   now(): number;
@@ -122,21 +122,21 @@ const realClock: PresenceClock = {
 };
 
 // ------------------------------------------
-// 🎮 プレゼンス・サイクル本体
+// プレゼンス・サイクル本体
 // ------------------------------------------
 
 export interface PresenceCycleOptions {
-  // 📌 表示名（星燈 / 言ノ葉 / 紡言）
+  // 表示名（星燈 / 言ノ葉 / 紡言）
   displayName: string;
-  // 📌 パターンAの watching 文
+  // パターンAの watching 文
   watching: string;
-  // 📡 送信関数（Bot 側で client.user.setActivity へつなぐ）
+  // 送信関数（Bot 側で client.user.setActivity へつなぐ）
   send: (activity: PresenceActivity) => void;
-  // 🕐 時計（省略時は実時計。テストで差し替える）
+  // 時計（省略時は実時計。テストで差し替える）
   clock?: PresenceClock;
 }
 
-// 🎮 1 Bot 分のプレゼンス状態機械。READY / RESUMED / 切断 / 障害の
+// 1 Bot 分のプレゼンス状態機械。READY / RESUMED / 切断 / 障害の
 // イベントを Bot 側の接続イベントから受け取り、境界アラインの送信
 // スケジュールを回す。状態は Bot ごとに独立（インスタンスを分ける）。
 export class PresenceCycle {
@@ -144,11 +144,11 @@ export class PresenceCycle {
   private readonly watching: string;
   private readonly send: (activity: PresenceActivity) => void;
   private readonly clock: PresenceClock;
-  // ⏱️ 経過時間の起点（READY 時刻。未接続・切断後は null）
+  // ⏱ 経過時間の起点（READY 時刻。未接続・切断後は null）
   private startedAtMs: number | null = null;
-  // 🔌 接続中かどうか（READY〜切断の間だけ true）
+  // 接続中かどうか（READY〜切断の間だけ true）
   private connected = false;
-  // 🚨 障害表示中かどうか（ローテーションより優先）
+  // 障害表示中かどうか（ローテーションより優先）
   private failed = false;
   // ⏰ 境界送信用タイマー（1本だけ）
   private timer: unknown = null;
@@ -160,7 +160,7 @@ export class PresenceCycle {
     this.clock = options.clock ?? realClock;
   }
 
-  // 📌 現在の表示文字列（障害時は障害文言）。参照用。
+  // 現在の表示文字列（障害時は障害文言）。参照用。
   currentActivity(atMs: number = this.clock.now()): PresenceActivity {
     if (this.failed) {
       return { name: PRESENCE_FAILURE_TEXT, type: ActivityType.Watching };
@@ -171,7 +171,7 @@ export class PresenceCycle {
     };
   }
 
-  // 🚀 READY: 経過時間の起点を今に固定し、現在値を即時適用して
+  // READY: 経過時間の起点を今に固定し、現在値を即時適用して
   // ローテーションを開始する。再接続で新しい READY が来たら数え直し。
   markReady(): void {
     this.startedAtMs = this.clock.now();
@@ -180,7 +180,7 @@ export class PresenceCycle {
     this.schedule();
   }
 
-  // 🔄 RESUMED: 起点は保持する。起点が無い場合だけ今を起点にする
+  // RESUMED: 起点は保持する。起点が無い場合だけ今を起点にする
   // （旧実装 markBotReady の RESUMED 扱いと同じ）。
   markResumed(): void {
     if (this.startedAtMs === null) this.startedAtMs = this.clock.now();
@@ -189,14 +189,14 @@ export class PresenceCycle {
     this.schedule();
   }
 
-  // 🔌 切断: 起点を破棄し、タイマーを止める（次回 READY で数え直し）。
+  // 切断: 起点を破棄し、タイマーを止める（次回 READY で数え直し）。
   markDisconnected(): void {
     this.startedAtMs = null;
     this.connected = false;
     this.clearTimer();
   }
 
-  // 🚨 障害状態の設定。障害表示はローテーションより優先し、表示中は
+  // 障害状態の設定。障害表示はローテーションより優先し、表示中は
   // 境界送信を止める。復旧したら現在値で即時適用し、ローテーション
   // へ戻る。状態が変わらない呼び出しでは何もしない。
   setFailed(failed: boolean): void {
@@ -211,18 +211,18 @@ export class PresenceCycle {
     }
   }
 
-  // 🛑 全て止める（プロセス終了時用）。
+  // 全て止める（プロセス終了時用）。
   stop(): void {
     this.connected = false;
     this.clearTimer();
   }
 
-  // 📡 現在値（または障害表示）を即時に送信する。
+  // 現在値（または障害表示）を即時に送信する。
   private applyNow(): void {
     this.deliver(this.currentActivity());
   }
 
-  // 📡 境界時点の値で送信する（先行送信。値は送信時刻ではなく
+  // 境界時点の値で送信する（先行送信。値は送信時刻ではなく
   // 境界のものを使う）。
   private applyAt(boundaryMs: number): void {
     this.deliver(this.currentActivity(boundaryMs));
@@ -250,7 +250,7 @@ export class PresenceCycle {
     const { sendAt, boundary } = nextPresenceSend(this.clock.now());
     this.timer = this.clock.setTimeout(() => {
       this.timer = null;
-      // 📌 値は境界時点のものを使う（先行送信）
+      // 値は境界時点のものを使う（先行送信）
       this.applyAt(boundary);
       this.schedule();
     }, Math.max(0, sendAt - this.clock.now()));

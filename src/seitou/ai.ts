@@ -1,7 +1,7 @@
 // ==========================================
-// 🤖 ローカルAI（llama-server）連携（グループ e）
+// ローカルAI（llama-server）連携（グループ e）
 // ==========================================
-// 🤖 llama.cpp の llama-server が公開する OpenAI 互換 API
+// llama.cpp の llama-server が公開する OpenAI 互換 API
 // (POST /v1/chat/completions) を叩く。旧実装（workers/src/general/
 // ai.ts）の移植。応答生成は最大で数十秒かかるため、タイムアウトは
 // 長め (120秒) に取る。ベース URL は config の llamaBaseUrl を使う。
@@ -16,7 +16,7 @@ export const AI_SYSTEM_PROMPT =
 
 const AI_TIMEOUT_MS = 120_000;
 
-// ⚠️ 同時実行制限に引っかかったことを示すエラー。呼び出し側は通常の
+// 同時実行制限に引っかかったことを示すエラー。呼び出し側は通常の
 // 生成失敗とは別の文面（混み合っている旨）で返信する。
 export class AiBusyError extends Error {
   constructor() {
@@ -25,7 +25,7 @@ export class AiBusyError extends Error {
   }
 }
 
-// 🧠 リクエスト本文を組み立てる。
+// リクエスト本文を組み立てる。
 export function buildAiRequestBody(prompt: string): Record<string, unknown> {
   return {
     messages: [
@@ -37,7 +37,7 @@ export function buildAiRequestBody(prompt: string): Record<string, unknown> {
   };
 }
 
-// 🧠 応答 JSON から本文を取り出す。空なら例外にする。
+// 応答 JSON から本文を取り出す。空なら例外にする。
 export function extractAiContent(payload: unknown): string {
   const choices = (payload as { choices?: unknown } | null | undefined)?.choices;
   const first = Array.isArray(choices)
@@ -49,9 +49,9 @@ export function extractAiContent(payload: unknown): string {
 }
 
 // ------------------------------------------
-// 🤖 応答生成（同時実行は1件まで）
+// 応答生成（同時実行は1件まで）
 // ------------------------------------------
-// 🚧 llama-server は単一モデルで生成するため、複数リクエストを
+// llama-server は単一モデルで生成するため、複数リクエストを
 // 同時に投げると全員が遅くなる。同時1件に制限し、超過分は待たせず
 // AiBusyError で即座に弾く（旧実装の簡易ガード）。
 
@@ -84,10 +84,10 @@ export async function chatWithAi(
 }
 
 // ------------------------------------------
-// 🤖 /ai コマンド処理
+// /ai コマンド処理
 // ------------------------------------------
 
-// 🤖 LLM の応答生成には時間がかかるため、先に defer で応答を保留し、
+// LLM の応答生成には時間がかかるため、先に defer で応答を保留し、
 // 生成が終わってから元の応答を編集して回答を届ける。生成に失敗した
 // 場合も編集で失敗メッセージを届け、理由は log に残す。
 export async function handleAiCommand(

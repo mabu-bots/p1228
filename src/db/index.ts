@@ -1,7 +1,7 @@
 // ==========================================
-// 💾 DB 層の入口
+// DB 層の入口
 // ==========================================
-// 💾 既存 SQLite DB（スキーマ 001〜004）をそのまま開く DB 層。
+// 既存 SQLite DB（スキーマ 001〜004）をそのまま開く DB 層。
 // 使い方: const store = openDatabase({ path: config.dbPath });
 
 export { openDatabase, Store, type OpenOptions } from "./database.js";

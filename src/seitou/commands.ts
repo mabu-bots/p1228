@@ -1,7 +1,7 @@
 // ==========================================
-// 💬 星燈のスラッシュコマンド定義
+// 星燈のスラッシュコマンド定義
 // ==========================================
-// 💬 登録用 JSON の正。旧実装（workers/src/general/star-commands.ts
+// 登録用 JSON の正。旧実装（workers/src/general/star-commands.ts
 // ＋ sync-commands.ts の /ping）の定義と、名前・説明・オプション・
 // 選択肢・範囲を一致させてある。定義（このファイル）とハンドラ
 // （features 配下）を分離し、Bot 起動時にまとめて登録する。
@@ -14,13 +14,13 @@ import {
 } from "discord.js";
 
 // ------------------------------------------
-// 🧰 定義用ヘルパー
+// 定義用ヘルパー
 // ------------------------------------------
 
 type Sub = SlashCommandSubcommandBuilder;
 
 // ------------------------------------------
-// 💬 コマンド定義（星燈固有 17件）
+// コマンド定義（星燈固有 17件）
 // ------------------------------------------
 
 const welcome = new SlashCommandBuilder()
@@ -107,7 +107,7 @@ const blacklist = new SlashCommandBuilder()
       .addUserOption((option) => option.setName("user").setDescription("対象ユーザー").setRequired(true)),
   );
 
-// 📝 ログ種別の選択肢（set / disable で共用。旧定義と同一）。
+// ログ種別の選択肢（set / disable で共用。旧定義と同一）。
 const logEventChoices = [
   { name: "メッセージ編集", value: "message_edit" },
   { name: "メッセージ削除", value: "message_delete" },
@@ -188,7 +188,7 @@ const sticky = new SlashCommandBuilder()
       ),
   );
 
-// 📌 旧定義では remove が create より前に並んでいる。その順序も含めて
+// 旧定義では remove が create より前に並んでいる。その順序も含めて
 // 定義を一致させる。
 const rolePanel = new SlashCommandBuilder()
   .setName("role-panel")
@@ -398,13 +398,13 @@ const ai = new SlashCommandBuilder()
 const ping = new SlashCommandBuilder().setName("ping").setDescription("星燈の応答状態を確認します");
 
 // ------------------------------------------
-// 💬 登録用 JSON（表側＝星燈 10件／裏方＝影縫 8件）
+// 登録用 JSON（表側＝星燈 10件／裏方＝影縫 8件）
 // ------------------------------------------
-// 📌 2026-12-05 のユーザー指示で、裏方機能（welcome 等のイベント
+// 2026-12-05 のユーザー指示で、裏方機能（welcome 等のイベント
 // 自動処理）の設定コマンドは裏方 Bot「影縫」へ移植した。星燈には
 // 利用者が触るコマンドだけを残す。
 
-// 📌 addSubcommand / addXxxOption の連鎖で各ビルダーの型は絞り込まれる
+// addSubcommand / addXxxOption の連鎖で各ビルダーの型は絞り込まれる
 // ため、登録に必要な toJSON だけを持つ型として束ねる。
 type CommandBuilder = { toJSON(): RESTPostAPIApplicationCommandsJSONBody };
 
@@ -432,17 +432,17 @@ const backstageBuilders: CommandBuilder[] = [
   vcAuto,
 ];
 
-// 💬 星燈（表側）が登録するコマンド定義一式。
+// 星燈（表側）が登録するコマンド定義一式。
 export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = frontBuilders.map((builder) =>
   builder.toJSON(),
 );
 
-// 💬 影縫（裏方）が登録するコマンド定義一式。
+// 影縫（裏方）が登録するコマンド定義一式。
 export const BACKSTAGE_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = backstageBuilders.map(
   (builder) => builder.toJSON(),
 );
 
-// 🎬 裏方へ移植したコマンド名（表側の振り分けで案内に使う）。
+// 裏方へ移植したコマンド名（表側の振り分けで案内に使う）。
 export const BACKSTAGE_COMMAND_NAMES: readonly string[] = backstageBuilders.map(
   (builder) => builder.toJSON().name,
 );

@@ -1,7 +1,7 @@
 // ==========================================
-// 🌙 月結（tsuyu）の起動
+// 月結（tsuyu）の起動
 // ==========================================
-// 🌙 公式サイト（Yanagi）連携の通知専用 Bot。新規の参加申請・
+// 公式サイト（Yanagi）連携の通知専用 Bot。新規の参加申請・
 // お問い合わせを運営チャンネルへ通知するだけで、スラッシュ
 // コマンドもイベント自動処理も持たない。特権 intent は不要。
 // サイト連携の設定（API URL / シークレット / 通知先チャンネル）
@@ -20,7 +20,7 @@ import {
   type SiteNotifyDeps,
 } from "../tsuyu/site-notify.js";
 
-// 🌙 月結を起動する。トークンは呼び出し側で確認済みの前提。
+// 月結を起動する。トークンは呼び出し側で確認済みの前提。
 export async function startTsuyuBot(config: Config): Promise<Client> {
   setLogService("tsuyu");
   const store = openDatabase({ path: config.dbPath });
@@ -28,7 +28,7 @@ export async function startTsuyuBot(config: Config): Promise<Client> {
     intents: [GatewayIntentBits.Guilds],
   });
 
-  // 🎮 プレゼンス・サイクル（DESIGN §3.2。共有モジュール）
+  // プレゼンス・サイクル（DESIGN §3.2。共有モジュール）
   const presence = new PresenceCycle({
     displayName: config.bots.tsuyu.displayName,
     watching: config.bots.tsuyu.watching,
@@ -40,7 +40,7 @@ export async function startTsuyuBot(config: Config): Promise<Client> {
   client.on(Events.ShardResume, () => presence.markResumed());
   client.on(Events.ShardDisconnect, () => presence.markDisconnected());
 
-  // 🩺 DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
+  // DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
   const health = new HealthMonitor({
     botId: "tsuyu",
     ping: () => store.ping(),
@@ -50,7 +50,7 @@ export async function startTsuyuBot(config: Config): Promise<Client> {
 
   client.once(Events.ClientReady, (readyClient) => {
     logger.info("bot_ready", { bot_id: "tsuyu", user: readyClient.user.tag });
-    // 💬 月結はコマンドを持たない。裏方と同様、空で登録し直して
+    // 月結はコマンドを持たない。裏方と同様、空で登録し直して
     // 誤登録が残らないようにする。
     void (async () => {
       try {
@@ -66,7 +66,7 @@ export async function startTsuyuBot(config: Config): Promise<Client> {
       }
     })();
 
-    // 📮 サイト連携ポーラー（設定が揃ったときだけ有効）
+    // サイト連携ポーラー（設定が揃ったときだけ有効）
     const { siteApiBaseUrl, siteApiSecret, siteNotifyChannelId } = config;
     if (siteApiBaseUrl === null || siteApiSecret === null || siteNotifyChannelId === null) {
       logger.info("site_integration_disabled", {

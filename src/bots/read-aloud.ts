@@ -1,7 +1,7 @@
 // ==========================================
-// 🔊 言ノ葉・紡言（read_aloud_a / read_aloud_b）の起動
+// 言ノ葉・紡言（read_aloud_a / read_aloud_b）の起動
 // ==========================================
-// 🔊 2 Bot は同一コードを別プロセスで起動する（旧構成と同じ）。
+// 2 Bot は同一コードを別プロセスで起動する（旧構成と同じ）。
 // Bot ごとの差分はトークンと識別子だけで、読み上げエンジン・
 // 設定・辞書は共有モジュールを使う。intents は旧実装の 33409
 // （GUILDS / GUILD_VOICE_STATES / GUILD_MESSAGES /
@@ -19,10 +19,10 @@ import { registerReadAloudEvents } from "../readaloud/events.js";
 import { ReadAloudVoiceService } from "../readaloud/service.js";
 import { VoiceTranscriber, WhisperSttEngine } from "../readaloud/transcribe.js";
 
-// 🔊 読み上げ Bot の識別子（a / b のどちらか）。
+// 読み上げ Bot の識別子（a / b のどちらか）。
 export type ReadAloudBotId = Extract<BotId, "read_aloud_a" | "read_aloud_b">;
 
-// 🔊 読み上げ Bot を起動する。トークンは呼び出し側で確認済みの前提。
+// 読み上げ Bot を起動する。トークンは呼び出し側で確認済みの前提。
 export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): Promise<Client> {
   setLogService(botId);
   const store = openDatabase({ path: config.dbPath });
@@ -39,11 +39,11 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildVoiceStates,
       GatewayIntentBits.GuildMessages,
-      // 📌 特権 intent: 自動読み上げに必要な本文アクセス（旧実装と同じ）。
+      // 特権 intent: 自動読み上げに必要な本文アクセス（旧実装と同じ）。
       GatewayIntentBits.MessageContent,
     ],
   });
-  // 🗣️ 文字起こし: STT エンジンの URL が設定されている場合だけ
+  // 文字起こし: STT エンジンの URL が設定されている場合だけ
   // 有効化する。投稿と表示名の解決はこの Bot のクライアントで行う。
   const transcriber = config.sttBaseUrl
     ? new VoiceTranscriber({
@@ -65,7 +65,7 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
   const service = new ReadAloudVoiceService({ botId, store, synthesizer, transcriber });
   registerReadAloudEvents({ botId, client, service });
 
-  // 🎮 プレゼンス・サイクル（DESIGN §3.2。星燈と同じ共有モジュール）
+  // プレゼンス・サイクル（DESIGN §3.2。星燈と同じ共有モジュール）
   const presence = new PresenceCycle({
     displayName: config.bots[botId].displayName,
     watching: config.bots[botId].watching,
@@ -77,7 +77,7 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
   client.on(Events.ShardResume, () => presence.markResumed());
   client.on(Events.ShardDisconnect, () => presence.markDisconnected());
 
-  // 🩺 DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
+  // DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
   const health = new HealthMonitor({
     botId,
     ping: () => store.ping(),
@@ -87,7 +87,7 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
 
   client.once(Events.ClientReady, (readyClient) => {
     logger.info("bot_ready", { bot_id: botId, user: readyClient.user.tag });
-    // 💬 コマンド定義をまとめて登録する（星燈と同じ運用）。
+    // コマンド定義をまとめて登録する（星燈と同じ運用）。
     void (async () => {
       try {
         await readyClient.rest.put(Routes.applicationCommands(readyClient.application.id), {

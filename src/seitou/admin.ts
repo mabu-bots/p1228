@@ -1,7 +1,7 @@
 // ==========================================
-// 🛠️ 星燈の管理コマンド群（グループ a）
+// 星燈の管理コマンド群（グループ a）
 // ==========================================
-// 🛠️ welcome / goodbye、autorole、blacklist、logs、sticky、
+// welcome / goodbye、autorole、blacklist、logs、sticky、
 // role-panel のコマンド処理と、ロールパネルのボタン処理。
 // 旧実装（star-command-handler.ts）の文言と挙動をそのまま移す。
 
@@ -25,10 +25,10 @@ import { replyEphemeral } from "./reply.js";
 import { addGuildRole, deleteChannelMessage, isNotFoundError, sendChannelMessage } from "./discord-ops.js";
 
 // ------------------------------------------
-// 🛠️ 振り分け
+// 振り分け
 // ------------------------------------------
 
-// 🛠️ グループ (a) のコマンドなら処理して true を返す。
+// グループ (a) のコマンドなら処理して true を返す。
 export async function handleAdminCommand(
   deps: SeitouDeps,
   interaction: ChatInputCommandInteraction,
@@ -45,7 +45,7 @@ export async function handleAdminCommand(
     message = handleWelcome(deps, guildId, name, sub, interaction);
   } else if (name === "autorole") {
     const result = await handleAutorole(deps, guildId, sub, interaction);
-    if (result === null) return true; // 📝 既に応答済み
+    if (result === null) return true; // 既に応答済み
     message = result;
   } else if (name === "blacklist") {
     message = handleBlacklist(deps, guildId, sub, interaction);
@@ -59,7 +59,7 @@ export async function handleAdminCommand(
   } else if (name === "sticky") {
     message = await handleSticky(deps, guildId, sub, interaction);
   } else {
-    // 🎭 role-panel は内部で応答する。
+    // role-panel は内部で応答する。
     await handleRolePanel(deps, guildId, sub, interaction);
     return true;
   }
@@ -68,7 +68,7 @@ export async function handleAdminCommand(
 }
 
 // ------------------------------------------
-// 👋 参加・退出メッセージ
+// 参加・退出メッセージ
 // ------------------------------------------
 
 function handleWelcome(
@@ -91,10 +91,10 @@ function handleWelcome(
 }
 
 // ------------------------------------------
-// 🎭 自動ロール
+// 自動ロール
 // ------------------------------------------
 
-// 🎭 結果文を返す。ロール未指定のエラーだけは内部で応答し null を返す。
+// 結果文を返す。ロール未指定のエラーだけは内部で応答し null を返す。
 async function handleAutorole(
   deps: SeitouDeps,
   guildId: string,
@@ -123,7 +123,7 @@ async function handleAutorole(
     refreshed.set("autorole", current.user_role_id || current.bot_role_id ? current : null);
     return `${target === "user" ? "ユーザー用" : "Bot用"}の自動ロールを無効にしました。現在の設定 — ${formatAutoRoleSettings(refreshed)}`;
   }
-  // 📌 set: 指定された側だけを更新し、未指定の側は既存設定を保持する。
+  // set: 指定された側だけを更新し、未指定の側は既存設定を保持する。
   const userRole = interaction.options.getRole("user_role");
   const botRole = interaction.options.getRole("bot_role");
   if (!userRole && !botRole) {
@@ -141,7 +141,7 @@ async function handleAutorole(
 
 
 // ------------------------------------------
-// 🚫 ブラックリスト
+// ブラックリスト
 // ------------------------------------------
 
 function handleBlacklist(
@@ -160,10 +160,10 @@ function handleBlacklist(
 }
 
 // ------------------------------------------
-// 📝 ログ設定
+// ログ設定
 // ------------------------------------------
 
-// 📝 処理できれば結果文を、target_id 不足なら null を返す。
+// 処理できれば結果文を、target_id 不足なら null を返す。
 function handleLogs(
   deps: SeitouDeps,
   guildId: string,
@@ -184,7 +184,7 @@ function handleLogs(
 }
 
 // ------------------------------------------
-// 📌 スティッキー
+// スティッキー
 // ------------------------------------------
 
 async function handleSticky(
@@ -201,7 +201,7 @@ async function handleSticky(
       try {
         await deleteChannelMessage(deps.client, channel.id, current.messageId);
       } catch (error) {
-        // 📝 既に消えているスティッキーは解除済みとして扱う。
+        // 既に消えているスティッキーは解除済みとして扱う。
         if (!isNotFoundError(error)) throw error;
       }
     }
@@ -209,7 +209,7 @@ async function handleSticky(
   }
   const content = interaction.options.getString("message", true);
   const current = deps.store.getStickyMessage(guildId, channel.id);
-  // 📌 旧メッセージ ID を保持したまま本文を差し替え、moveSticky の
+  // 旧メッセージ ID を保持したまま本文を差し替え、moveSticky の
   // 確保（claim）が DB 層の契約どおりに通るようにする。
   deps.store.setStickyMessage({
     guildId,
@@ -228,10 +228,10 @@ async function handleSticky(
 }
 
 // ------------------------------------------
-// 🎭 ロールパネル
+// ロールパネル
 // ------------------------------------------
 
-// 🎭 パネルの投稿・削除（応答は内部で行う）。
+// パネルの投稿・削除（応答は内部で行う）。
 async function handleRolePanel(
   deps: SeitouDeps,
   guildId: string,
@@ -268,10 +268,10 @@ async function handleRolePanel(
 }
 
 // ------------------------------------------
-// 🎭 ロールパネルのボタン処理
+// ロールパネルのボタン処理
 // ------------------------------------------
 
-// 🎭 ボタン押下でロールを付与する（旧 handleComponent の star-role 分岐）。
+// ボタン押下でロールを付与する（旧 handleComponent の star-role 分岐）。
 export async function handleRolePanelButton(
   deps: SeitouDeps,
   interaction: ButtonInteraction,

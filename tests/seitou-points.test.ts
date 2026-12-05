@@ -1,7 +1,7 @@
 // ==========================================
-// 🧪 星燈グループ (b) ポイント系のテスト
+// 星燈グループ (b) ポイント系のテスト
 // ==========================================
-// 🧪 ゲーム設定の解決・結果文と、DB 層取引を使ったポイントの
+// ゲーム設定の解決・結果文と、DB 層取引を使ったポイントの
 // 流れ（報酬→残高→抽選→購入）を固定時計で確認する。
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -10,7 +10,7 @@ import { StarSettings } from "../src/seitou/settings.js";
 import { formatGameConfigSummary, gameConfigOf, resolveGameConfig, GAME_DEFAULTS } from "../src/seitou/game.js";
 
 // ------------------------------------------
-// 🎮 ゲーム設定
+// ゲーム設定
 // ------------------------------------------
 
 test("resolveGameConfig: 未保存なら初期値、保存分だけ上書きする", () => {
@@ -19,7 +19,7 @@ test("resolveGameConfig: 未保存なら初期値、保存分だけ上書きす�
   const merged = resolveGameConfig({ lottery_cost: 30, lottery_chance: 5, points_per_message: "x" });
   assert.equal(merged.lottery_cost, 30);
   assert.equal(merged.lottery_chance, 5);
-  // 📌 数値でない値は初期値のまま。
+  // 数値でない値は初期値のまま。
   assert.equal(merged.points_per_message, GAME_DEFAULTS.points_per_message);
   assert.equal(merged.daily_limit, GAME_DEFAULTS.daily_limit);
 });
@@ -44,7 +44,7 @@ test("gameConfigOf: StarSettings 経由の往復", () => {
 });
 
 // ------------------------------------------
-// 🎮 ポイントの流れ（固定時計）
+// ポイントの流れ（固定時計）
 // ------------------------------------------
 
 function openStore(randomValue: { value: number }): { store: Store; advanceMs: (ms: number) => void } {
@@ -71,7 +71,7 @@ test("報酬→残高→抽選（当選）→おみくじは1日1回", () => {
   const { store, advanceMs } = openStore(random);
   try {
     const game = { ...GAME_DEFAULTS };
-    // 📝 メッセージ報酬: 1件目は付与、同一イベントの再送は冪等。
+    // メッセージ報酬: 1件目は付与、同一イベントの再送は冪等。
     const earned = store.earnPoints({
       guildId: "g1",
       userId: "u1",
@@ -90,7 +90,7 @@ test("報酬→残高→抽選（当選）→おみくじは1日1回", () => {
       dailyLimit: 50,
     });
     assert.equal(again.earned, 0);
-    // 📝 クールダウン中は付与されない。
+    // クールダウン中は付与されない。
     const cooled = store.earnPoints({
       guildId: "g1",
       userId: "u1",
@@ -101,7 +101,7 @@ test("報酬→残高→抽選（当選）→おみくじは1日1回", () => {
     });
     assert.equal(cooled.earned, 0);
     advanceMs(61_000);
-    // 📝 残高を貯める（日次上限まで一気に付与される形で確認）。
+    // 残高を貯める（日次上限まで一気に付与される形で確認）。
     for (let i = 0; i < 20; i++) {
       store.earnPoints({
         guildId: "g1",
@@ -114,7 +114,7 @@ test("報酬→残高→抽選（当選）→おみくじは1日1回", () => {
     }
     assert.equal(store.getPointBalance("g1", "u1"), 21);
 
-    // 🎲 抽選: randomInt=0 < chance 20 で当選。-10 +50。
+    // 抽選: randomInt=0 < chance 20 で当選。-10 +50。
     const lottery = store.drawLottery({
       guildId: "g1",
       userId: "u1",
@@ -126,7 +126,7 @@ test("報酬→残高→抽選（当選）→おみくじは1日1回", () => {
     assert.equal(lottery.won, true);
     assert.equal(lottery.points.balance, 61);
 
-    // 🎴 おみくじ: 1日1回。2回目は例外。
+    // おみくじ: 1日1回。2回目は例外。
     const fortune = store.drawOmikuji({ guildId: "g1", userId: "u1", eventId: "o1" });
     assert.equal(typeof fortune, "string");
     assert.throws(
@@ -143,7 +143,7 @@ test("購入: 残高不足は例外、購入後は pending → 完了で確定�
   const { store } = openStore(random);
   try {
     store.upsertShopItem("g1", { itemId: "role-a", name: "特別ロール", price: 30, roleId: "r1" });
-    // 📝 口座が無いユーザーは残高0として「ポイント不足」になる。
+    // 口座が無いユーザーは残高0として「ポイント不足」になる。
     assert.throws(
       () => store.buyShopItem({ guildId: "g1", userId: "u9", itemId: "role-a", eventId: "b0" }),
       /insufficient points/,
@@ -159,7 +159,7 @@ test("購入: 残高不足は例外、購入後は pending → 完了で確定�
     const bought = store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-a", eventId: "b1" });
     assert.equal(bought.rolePending, true);
     assert.equal(bought.points.balance, 20);
-    // 🔁 pending の再実行は再課金なしで再試行を返す。
+    // pending の再実行は再課金なしで再試行を返す。
     const retry = store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-a", eventId: "b2" });
     assert.equal(retry.rolePending, true);
     assert.equal(retry.points.balance, 20);
@@ -168,7 +168,7 @@ test("購入: 残高不足は例外、購入後は pending → 完了で確定�
       () => store.buyShopItem({ guildId: "g1", userId: "u1", itemId: "role-a", eventId: "b3" }),
       /shop item already owned/,
     );
-    // 🛍️ 一覧には有効な商品だけが出る。
+    // 一覧には有効な商品だけが出る。
     assert.deepEqual(
       store.listShopItems("g1").map((item) => item.itemId),
       ["role-a"],

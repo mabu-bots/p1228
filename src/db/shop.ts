@@ -1,7 +1,7 @@
 // ==========================================
-// 🛍️ ショップと所持品のアクセサ
+// ショップと所持品のアクセサ
 // ==========================================
-// 🛍️ shop_items / user_inventory の読み書き。旧実装（Go の
+// shop_items / user_inventory の読み書き。旧実装（Go の
 // star_features.go）の購入取引を意味そのままに移したもの。
 // 購入は「pending で記録 → ロール付与後に fulfilled」の2段階で、
 // 003 / 004 の列（role_status / role_id）を前提にする。
@@ -18,10 +18,10 @@ export interface ShopItem {
 }
 
 // ------------------------------------------
-// 🛍️ 商品カタログ
+// 商品カタログ
 // ------------------------------------------
 
-// 🛍️ 商品を登録・更新する（旧 UpsertShopItem 相当。再登録で有効化する）。
+// 商品を登録・更新する（旧 UpsertShopItem 相当。再登録で有効化する）。
 export function upsertShopItem(ctx: DbContext, guildId: string, item: ShopItem): void {
   if (
     guildId === "" ||
@@ -46,7 +46,7 @@ export function upsertShopItem(ctx: DbContext, guildId: string, item: ShopItem):
     .run(guildId, item.itemId, item.name, item.price, item.roleId, ctx.now());
 }
 
-// 🛍️ 商品を1件取得する（無効化されたものも含む。無ければ null）。
+// 商品を1件取得する（無効化されたものも含む。無ければ null）。
 export function getShopItem(ctx: DbContext, guildId: string, itemId: string): ShopItemRow | null {
   return (
     (ctx.db
@@ -55,7 +55,7 @@ export function getShopItem(ctx: DbContext, guildId: string, itemId: string): Sh
   );
 }
 
-// 🛍️ 有効な商品を item_id 順に返す（旧 ListShopItems 相当）。
+// 有効な商品を item_id 順に返す（旧 ListShopItems 相当）。
 export function listShopItems(ctx: DbContext, guildId: string): ShopItem[] {
   const rows = ctx.db
     .prepare(
@@ -70,7 +70,7 @@ export function listShopItems(ctx: DbContext, guildId: string): ShopItem[] {
   }));
 }
 
-// 🛍️ 商品の有効/無効を切り替える。
+// 商品の有効/無効を切り替える。
 export function setShopItemEnabled(
   ctx: DbContext,
   guildId: string,
@@ -83,10 +83,10 @@ export function setShopItemEnabled(
 }
 
 // ------------------------------------------
-// 🎒 所持品
+// 所持品
 // ------------------------------------------
 
-// 🎒 所持品を1件取得する（無ければ null）。
+// 所持品を1件取得する（無ければ null）。
 export function getInventoryItem(
   ctx: DbContext,
   guildId: string,
@@ -102,14 +102,14 @@ export function getInventoryItem(
   );
 }
 
-// 🎒 ユーザーの所持品全件を返す。
+// ユーザーの所持品全件を返す。
 export function listInventory(ctx: DbContext, guildId: string, userId: string): UserInventoryRow[] {
   return ctx.db
     .prepare("SELECT * FROM user_inventory WHERE guild_id = ? AND user_id = ? ORDER BY item_id")
     .all(guildId, userId) as UserInventoryRow[];
 }
 
-// 🎒 ロール付与が未完了（pending）の所持品を返す（再試行用）。
+// ロール付与が未完了（pending）の所持品を返す（再試行用）。
 export function listPendingRoleGrants(ctx: DbContext, guildId: string): UserInventoryRow[] {
   return ctx.db
     .prepare(
@@ -119,17 +119,17 @@ export function listPendingRoleGrants(ctx: DbContext, guildId: string): UserInve
 }
 
 // ------------------------------------------
-// 🛍️ 購入（旧 BuyShopItem 相当）
+// 購入（旧 BuyShopItem 相当）
 // ------------------------------------------
 
 export interface BuyResult {
   item: ShopItem;
   points: PointResult;
-  // 🎭 ロール付与が未完了なら true。完了は completeShopRoleGrant で記録する
+  // ロール付与が未完了なら true。完了は completeShopRoleGrant で記録する
   rolePending: boolean;
 }
 
-// 🛍️ 商品を購入する。同じ event の再実行は保存済み結果を返す。
+// 商品を購入する。同じ event の再実行は保存済み結果を返す。
 // pending の所持品がある場合は追加課金なしで再試行を返す。
 export function buyShopItem(
   ctx: DbContext,
@@ -142,7 +142,7 @@ export function buyShopItem(
   const run = ctx.db.transaction((): BuyResult => {
     const saved = getStarFeatureAction(ctx, `shop:${eventId}`);
     if (saved !== null) {
-      // 📝 保存形式は旧実装の JSON フィールド名のまま（item_id 等）。
+      // 保存形式は旧実装の JSON フィールド名のまま（item_id 等）。
       // 旧実装が書いた結果をそのまま読み戻せるようにするため。
       const parsed = JSON.parse(saved.result_json) as {
         item: { item_id: string; name: string; price: number; role_id: string };
@@ -164,7 +164,7 @@ export function buyShopItem(
     if (row === null) throw new Error("shop item not found");
     const item: ShopItem = { itemId: row.item_id, name: row.name, price: row.price, roleId: row.role_id };
 
-    // ⭐ ポイントを稼いだことがないユーザーには口座行がまだ無い。
+    // ポイントを稼いだことがないユーザーには口座行がまだ無い。
     // 残高0として扱い、下の価格検査が「ポイント不足」を返すようにする。
     const balance = ctx.db
       .prepare("SELECT balance FROM point_accounts WHERE guild_id = ? AND user_id = ?")
@@ -173,7 +173,7 @@ export function buyShopItem(
     const owned = getInventoryItem(ctx, guildId, userId, itemId);
     if (owned !== null) {
       if (owned.role_status !== "pending") throw new Error("shop item already owned");
-      // 🎭 カタログが後から編集・無効化されても、購入時のロールを維持する。
+      // カタログが後から編集・無効化されても、購入時のロールを維持する。
       if (owned.role_id !== "") item.roleId = owned.role_id;
       return { item, points: { balance: balance?.balance ?? 0, earned: 0 }, rolePending: true };
     }
@@ -219,7 +219,7 @@ export function buyShopItem(
   return run();
 }
 
-// 🔁 ロール付与の完了を記録する（旧 CompleteShopRoleGrant 相当、冪等）。
+// ロール付与の完了を記録する（旧 CompleteShopRoleGrant 相当、冪等）。
 export function completeShopRoleGrant(
   ctx: DbContext,
   guildId: string,

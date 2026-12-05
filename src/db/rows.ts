@@ -1,12 +1,12 @@
 // ==========================================
-// 📋 テーブルの行型（25テーブル＋schema_migrations）
+// テーブルの行型（25テーブル＋schema_migrations）
 // ==========================================
-// 📋 旧スキーマ 001〜004 の列構成をそのまま型にしたもの。
+// 旧スキーマ 001〜004 の列構成をそのまま型にしたもの。
 // 列名は snake_case のまま（DB の列名と一致させるため）。
 // 真偽値を表す INTEGER 列は number として持ち、変換は呼び出し側で行う。
 
 // ------------------------------------------
-// 🧱 基盤（001）
+// 基盤（001）
 // ------------------------------------------
 
 export interface SchemaMigrationRow {
@@ -93,7 +93,7 @@ export interface AuditLogRow {
 }
 
 // ------------------------------------------
-// 📨 配送基盤（001）
+// 配送基盤（001）
 // ------------------------------------------
 
 export interface EventIdempotencyKeyRow {
@@ -165,7 +165,7 @@ export interface DiscordOperationRow {
 }
 
 // ------------------------------------------
-// ⭐ 星燈の機能（002〜004）
+// 星燈の機能（002〜004）
 // ------------------------------------------
 
 export interface GuildFeatureSettingRow {
@@ -224,9 +224,9 @@ export interface UserInventoryRow {
   user_id: string;
   item_id: string;
   purchased_at: string;
-  // 🎭 003 で追加: ロール付与の状態（pending / fulfilled）
+  // 003 で追加: ロール付与の状態（pending / fulfilled）
   role_status: string;
-  // 🎭 003 で追加: 購入時点のロール ID
+  // 003 で追加: 購入時点のロール ID
   role_id: string;
 }
 

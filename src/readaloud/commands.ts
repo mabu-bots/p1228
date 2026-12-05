@@ -1,7 +1,7 @@
 // ==========================================
-// 💬 読み上げ Bot のスラッシュコマンド定義
+// 読み上げ Bot のスラッシュコマンド定義
 // ==========================================
-// 💬 登録用 JSON の正。言ノ葉・紡言で共通の8件。
+// 登録用 JSON の正。言ノ葉・紡言で共通の8件。
 // /join /leave /say は旧実装（workers/src/sync-commands.ts）の定義と、
 // 名前・説明・オプション・チャンネル種別・最大長を一致させてある。
 // /config /guild-config /dictionary /speakers は完備化で追加した
@@ -15,7 +15,7 @@ import {
 } from "discord.js";
 
 // ------------------------------------------
-// 💬 コマンド定義（3件）
+// コマンド定義（3件）
 // ------------------------------------------
 
 const join = new SlashCommandBuilder()
@@ -41,10 +41,10 @@ const say = new SlashCommandBuilder()
   );
 
 // ------------------------------------------
-// ⚙️ 設定コマンド（/config = 自分用、/guild-config = サーバー用）
+// 設定コマンド（/config = 自分用、/guild-config = サーバー用）
 // ------------------------------------------
 
-// ⚙️ set サブコマンドの共通オプション（全て任意。指定分だけ変更する）。
+// set サブコマンドの共通オプション（全て任意。指定分だけ変更する）。
 function addSettingsOptions(
   builder: import("discord.js").SlashCommandSubcommandBuilder,
 ): import("discord.js").SlashCommandSubcommandBuilder {
@@ -81,7 +81,7 @@ const config = settingsCommand("config", "自分の読み上げ設定を管理�
 const guildConfig = settingsCommand("guild-config", "サーバーの読み上げ設定を管理します（変更はサーバー管理権限が必要）");
 
 // ------------------------------------------
-// 📖 辞書コマンド
+// 辞書コマンド
 // ------------------------------------------
 
 function addTargetOption(
@@ -127,7 +127,7 @@ const dictionary = new SlashCommandBuilder()
   .addSubcommand((sub) => addTargetOption(sub.setName("list").setDescription("登録済みの読みを一覧表示します")));
 
 // ------------------------------------------
-// 🎙️ 話者一覧
+// 話者一覧
 // ------------------------------------------
 
 const speakers = new SlashCommandBuilder()
@@ -135,7 +135,7 @@ const speakers = new SlashCommandBuilder()
   .setDescription("使える話者（声）の一覧を表示します");
 
 // ------------------------------------------
-// 🗣️ 文字起こしコマンド
+// 文字起こしコマンド
 // ------------------------------------------
 
 const transcribe = new SlashCommandBuilder()
@@ -157,7 +157,7 @@ const transcribe = new SlashCommandBuilder()
   )
   .addSubcommand((sub) => sub.setName("status").setDescription("文字起こしの状態を表示します"));
 
-// 💬 登録用の JSON 配列（Bot 起動時にまとめて登録する）。
+// 登録用の JSON 配列（Bot 起動時にまとめて登録する）。
 export const READ_ALOUD_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = [
   join.toJSON(),
   leave.toJSON(),

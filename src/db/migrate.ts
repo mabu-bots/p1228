@@ -1,7 +1,7 @@
 // ==========================================
-// 💾 マイグレーションの実行（schema_migrations 互換）
+// マイグレーションの実行（schema_migrations 互換）
 // ==========================================
-// 💾 旧実装（Go）の migrate と同じ手順・同じ意味で適用する。
+// 旧実装（Go）の migrate と同じ手順・同じ意味で適用する。
 //
 // - 001 / 002 / 005 は全面 IF NOT EXISTS のため、記録の有無に
 //   かかわらず毎回流しても安全（001 / 002 は旧実装も毎回流していた）。
@@ -16,10 +16,10 @@ import { MIGRATIONS } from "./migrations.js";
 import { formatUtcTimestamp } from "./context.js";
 
 // ------------------------------------------
-// 💾 適用
+// 適用
 // ------------------------------------------
 
-// 💾 未適用の migration を適用し、今回適用したバージョンの一覧を返す。
+// 未適用の migration を適用し、今回適用したバージョンの一覧を返す。
 // appliedAt は適用時刻（テストでは時計を固定して渡す）。
 export function runMigrations(db: Database.Database, appliedAt: Date): number[] {
   const applied: number[] = [];
@@ -27,7 +27,7 @@ export function runMigrations(db: Database.Database, appliedAt: Date): number[] 
   const byVersion = new Map(MIGRATIONS.map((m) => [m.version, m.sql]));
 
   const apply = db.transaction(() => {
-    // 📌 schema_migrations 自体は 001 が作る。先に存在だけ保証する
+    // schema_migrations 自体は 001 が作る。先に存在だけ保証する
     // （旧実装は 001 の実行に委ねていたが、記録確認を先に行うため）。
     db.exec(
       "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
@@ -43,14 +43,14 @@ export function runMigrations(db: Database.Database, appliedAt: Date): number[] 
       const sql = byVersion.get(version);
       if (sql === undefined) throw new Error(`migration ${version} is missing`);
       if (version <= 2 || version === 5) {
-        // 💾 001 / 002 / 005 は冪等。毎回流し、記録は OR IGNORE。
+        // 001 / 002 / 005 は冪等。毎回流し、記録は OR IGNORE。
         db.exec(sql);
         db.prepare(
           "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(?, ?)",
         ).run(version, stamp);
         if (!recorded.has(version)) applied.push(version);
       } else if (!recorded.has(version)) {
-        // ⚠️ 003 / 004 は冪等ではないため、未記録のときだけ実行する。
+        // 003 / 004 は冪等ではないため、未記録のときだけ実行する。
         db.exec(sql);
         db.prepare("INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)").run(
           version,
@@ -65,10 +65,10 @@ export function runMigrations(db: Database.Database, appliedAt: Date): number[] 
 }
 
 // ------------------------------------------
-// 🔍 記録の参照
+// 記録の参照
 // ------------------------------------------
 
-// 🔍 schema_migrations の記録をバージョン順に返す。
+// schema_migrations の記録をバージョン順に返す。
 export function listAppliedMigrations(db: Database.Database): { version: number; applied_at: string }[] {
   return db
     .prepare("SELECT version, applied_at FROM schema_migrations ORDER BY version")

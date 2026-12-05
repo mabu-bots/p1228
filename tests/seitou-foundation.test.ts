@@ -1,5 +1,5 @@
 // ==========================================
-// 🧪 星燈の土台（ロガー・共有ヘルパー・設定・状態）のテスト
+// 星燈の土台（ロガー・共有ヘルパー・設定・状態）のテスト
 // ==========================================
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -16,7 +16,7 @@ import {
 import { openDatabase } from "../src/db/index.js";
 
 // ------------------------------------------
-// 📝 [exec] ログ形式
+// [exec] ログ形式
 // ------------------------------------------
 
 test("formatExecLog: 成功時は result=ok で ID を並べる", () => {
@@ -43,7 +43,7 @@ test("formatExecLog: 失敗時は error を要約し、欠けた ID は - にす
 });
 
 // ------------------------------------------
-// 🔐 権限判定
+// 権限判定
 // ------------------------------------------
 
 test("hasServerAdminPermission: Administrator / Manage Server のどちらかで可", () => {
@@ -69,7 +69,7 @@ test("isAdminCommand: 一般コマンドと shop list / ticket close は一般�
 });
 
 // ------------------------------------------
-// ✉️ 文言整形
+// 文言整形
 // ------------------------------------------
 
 test("formatMemberMessage: placeholder を置換する", () => {
@@ -87,7 +87,7 @@ test("truncateToCodePoints: サロゲートペアを割らない", () => {
 });
 
 // ------------------------------------------
-// 🎮 ゲーム系エラーの文面対応
+// ゲーム系エラーの文面対応
 // ------------------------------------------
 
 test("expectedGameErrorMessage: 既知エラーを文面へ、未知は undefined", () => {
@@ -102,7 +102,7 @@ test("expectedGameErrorMessage: 既知エラーを文面へ、未知は undefine
 });
 
 // ------------------------------------------
-// ⚙️ 設定（StarSettings）
+// 設定（StarSettings）
 // ------------------------------------------
 
 test("StarSettings: 保存・取得・無効化と、旧形式 null の読み替え", () => {
@@ -114,16 +114,16 @@ test("StarSettings: 保存・取得・無効化と、旧形式 null の読み替
     settings.set("g1", "autorole", { user_role_id: "r1" });
     assert.deepEqual(settings.get("g1", "autorole", null), { user_role_id: "r1" });
 
-    // 📝 旧実装が書いた JSON null の行は「未設定」として読める。
+    // 旧実装が書いた JSON null の行は「未設定」として読める。
     store.setGuildFeatureSetting("g1", "member_join", "null");
     assert.equal(settings.get("g1", "member_join", null), null);
 
-    // 📝 無効化はキー削除になる。
+    // 無効化はキー削除になる。
     settings.set("g1", "autorole", null);
     assert.equal(settings.get("g1", "autorole", null), null);
     assert.equal(store.getGuildFeatureSettings("g1").has("autorole"), false);
 
-    // 📝 文字列値（ログ送信先）の往復。
+    // 文字列値（ログ送信先）の往復。
     settings.set("g1", "log.message_edit", "c9");
     assert.equal(settings.get("g1", "log.message_edit", ""), "c9");
   } finally {
@@ -132,7 +132,7 @@ test("StarSettings: 保存・取得・無効化と、旧形式 null の読み替
 });
 
 // ------------------------------------------
-// 🗂️ 状態（SeitouState）
+// 状態（SeitouState）
 // ------------------------------------------
 
 test("SeitouState: 在室数カウントとギルド単位の破棄", () => {
@@ -156,7 +156,7 @@ test("SeitouState: 在室数カウントとギルド単位の破棄", () => {
   assert.equal(state.guildNames.has("g1"), false);
   assert.equal(state.memberRoles.size, 0);
   assert.equal(state.channelParents.size, 0);
-  // 🔊 他ギルドの音声状態は残る。
+  // 他ギルドの音声状態は残る。
   assert.equal(state.voiceChannels.size, 1);
   assert.equal(state.countOccupants("g2", "vc1"), 1);
 });

@@ -1,7 +1,7 @@
 // ==========================================
-// ⚙️ 読み上げ設定の解決（Global → Guild → User）
+// 読み上げ設定の解決（Global → Guild → User）
 // ==========================================
-// ⚙️ 読み上げ設定は read_aloud_settings にスコープ別に保存され、
+// 読み上げ設定は read_aloud_settings にスコープ別に保存され、
 // 適用時は Global → Guild → User の順に重ねる（旧 Worker の
 // getSettings と同じ意味）。保存済み（revision > 0）のスコープだけが
 // 既定値を上書きし、合成 revision は音声キャッシュのキーに使う。
@@ -9,25 +9,25 @@
 // このモジュール自体はテスト可能な純粋ロジックにする。
 
 // ------------------------------------------
-// 🔊 設定の型
+// 設定の型
 // ------------------------------------------
 
 export interface ReadAloudSettings {
-  // 🔊 読み上げの有効 / 無効
+  // 読み上げの有効 / 無効
   enabled: boolean;
-  // 🗣️ 文字起こしの有効 / 無効（Guild スコープでのみ使う）
+  // 文字起こしの有効 / 無効（Guild スコープでのみ使う）
   transcribe_enabled?: boolean;
-  // 🗣️ 文字起こしの投稿先テキストチャンネル ID（Guild スコープ）
+  // 文字起こしの投稿先テキストチャンネル ID（Guild スコープ）
   transcribe_channel_id?: string | null;
-  // 🔊 話速（0.5〜2.0）
+  // 話速（0.5〜2.0）
   speed: number;
-  // 🔊 音量（0.0〜2.0）
+  // 音量（0.0〜2.0）
   volume: number;
-  // 🔊 VOICEVOX の話者 ID
+  // VOICEVOX の話者 ID
   speaker_id: number;
 }
 
-// 🔊 未保存時の既定設定（旧実装の defaults と同じ値）。
+// 未保存時の既定設定（旧実装の defaults と同じ値）。
 export const DEFAULT_READ_ALOUD_SETTINGS: ReadAloudSettings = {
   enabled: false,
   speed: 1.0,
@@ -35,7 +35,7 @@ export const DEFAULT_READ_ALOUD_SETTINGS: ReadAloudSettings = {
   speaker_id: 1,
 };
 
-// 🔊 設定スナップショットの供給元（Store が構造的に満たす）。
+// 設定スナップショットの供給元（Store が構造的に満たす）。
 export interface SettingsSnapshotSource {
   getReadAloudSettings(
     scope: string,
@@ -44,17 +44,17 @@ export interface SettingsSnapshotSource {
 }
 
 export interface ResolvedReadAloudSettings {
-  // 🔊 合成済みの設定
+  // 合成済みの設定
   settings: ReadAloudSettings;
-  // 🔊 スコープ別 revision を ":" で連結した文字列（キャッシュキー用）
+  // スコープ別 revision を ":" で連結した文字列（キャッシュキー用）
   revision: string;
 }
 
 // ------------------------------------------
-// ⚙️ 設定の解決
+// 設定の解決
 // ------------------------------------------
 
-// ⚙️ 保存済み JSON を部分設定として読む。保存時に検証済みだが、
+// 保存済み JSON を部分設定として読む。保存時に検証済みだが、
 // 手編集や旧データに備えて型の合う項目だけを取り込む。
 function parsePartialSettings(settingsJson: string): Partial<ReadAloudSettings> {
   let parsed: Record<string, unknown>;
@@ -81,7 +81,7 @@ function parsePartialSettings(settingsJson: string): Partial<ReadAloudSettings> 
   return partial;
 }
 
-// ⚙️ Global → Guild → User の順に設定を合成する。
+// Global → Guild → User の順に設定を合成する。
 // revision が 0 のスコープは「未保存」として既定値のままにする
 // （旧実装の `snapshot.revision > 0` 判定と同じ）。
 export function resolveReadAloudSettings(

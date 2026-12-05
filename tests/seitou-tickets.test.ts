@@ -1,5 +1,5 @@
 // ==========================================
-// 🧪 星燈グループ (d) チケットの純粋ロジックのテスト
+// 星燈グループ (d) チケットの純粋ロジックのテスト
 // ==========================================
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -18,7 +18,7 @@ test("privateVoiceOverwrites: 指定した相手だけ CONNECT を拒否する",
   assert.deepEqual(overwrites[0], { id: "g1", type: 0, allow: "0", deny: "1049600" });
   assert.deepEqual(overwrites[1], { id: "u1", type: 1, allow: "3146752", deny: "0" });
   assert.deepEqual(overwrites[2], { id: "r1", type: 0, allow: "3146752", deny: "0" });
-  // 🚫 1048576 = CONNECT のみ拒否。
+  // 1048576 = CONNECT のみ拒否。
   assert.deepEqual(overwrites[3], { id: "u2", type: 1, allow: "0", deny: "1048576" });
 });
 
@@ -30,7 +30,7 @@ test("chunkTranscript: 改行位置で分け、上限を超えない", () => {
   assert.equal(chunks.join("\n"), text);
   assert.deepEqual(chunkTranscript(""), []);
   assert.deepEqual(chunkTranscript("abc"), ["abc"]);
-  // 📌 改行が無い長い本文はサイズで切る。
+  // 改行が無い長い本文はサイズで切る。
   const hard = chunkTranscript("x".repeat(120), 50);
   assert.deepEqual(hard.map((chunk) => chunk.length), [50, 50, 20]);
 });

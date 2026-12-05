@@ -1,7 +1,7 @@
 // ==========================================
-// 🎫 星燈のチケットと月隠れ相談（グループ d）
+// 星燈のチケットと月隠れ相談（グループ d）
 // ==========================================
-// 🎫 /ticket・/tsukigakure のコマンド処理、パネルのボタン処理、
+// /ticket・/tsukigakure のコマンド処理、パネルのボタン処理、
 // 開設・クローズの本体。旧実装（star-tickets.ts）の挙動と文言を
 // そのまま移す。月隠れは処罰ではなく居場所の確保であり、相手へ
 // 通知しない・通常の対応記録へ転記しない、が旧来の方針。
@@ -30,7 +30,7 @@ import { tempVoiceChannelName} from "./vc-auto.js";
 import { replyEphemeral} from "./reply.js";
 
 // ------------------------------------------
-// 🎫 型
+// 型
 // ------------------------------------------
 
 export interface TicketConfig {
@@ -48,12 +48,12 @@ opened_at: string;
 type TicketKind = TicketRecord["kind"];
 
 // ------------------------------------------
-// 🔐 権限上書き（純粋ロジック）
+// 権限上書き（純粋ロジック）
 // ------------------------------------------
-// 🔐 権限ビット: VIEW_CHANNEL=1024, SEND_MESSAGES=2048,
+// 権限ビット: VIEW_CHANNEL=1024, SEND_MESSAGES=2048,
 // CONNECT=1048576, SPEAK=2097152
 
-// 🔐 テキスト用: 全体には見せず、本人と担当ロールだけが読み書きできる。
+// テキスト用: 全体には見せず、本人と担当ロールだけが読み書きできる。
 export function privateOverwrites(guildId: string, userId: string, roleId: string): OverwriteSpec[] {
 return [
 { id: guildId, type: 0, allow: "0", deny: "1024"},
@@ -62,7 +62,7 @@ return [
 ];
 }
 
-// 🔌 月隠れ用VC: 全体には見せず・接続させず、相談者と担当だけが使える。
+// 月隠れ用VC: 全体には見せず・接続させず、相談者と担当だけが使える。
 // 指定した相手は CONNECT を拒否する（処罰ではなく居場所の確保。
 // 相手へは通知されない）。
 export function privateVoiceOverwrites(
@@ -80,10 +80,10 @@ return [
 }
 
 // ------------------------------------------
-// 📜 転記の整形（純粋ロジック）
+// 転記の整形（純粋ロジック）
 // ------------------------------------------
 
-// 📜 転記本文を Discord の上限に収まる塊へ分ける（改行位置を優先）。
+// 転記本文を Discord の上限に収まる塊へ分ける（改行位置を優先）。
 export function chunkTranscript(text: string, size = 1900): string[] {
 const chunks: string[] = [];
 let rest = text;
@@ -97,7 +97,7 @@ if (rest) chunks.push(rest);
 return chunks;
 }
 
-// 📜 メッセージ列を転記行へ整形する（本文のあるものだけ、古い順）。
+// メッセージ列を転記行へ整形する（本文のあるものだけ、古い順）。
 export function buildTranscriptLines(
 messages: { timestamp: string; authorName: string; content: string}[],
 ): string[] {
@@ -107,7 +107,7 @@ return messages
 }
 
 // ------------------------------------------
-// 🎫 設定の読み出し
+// 設定の読み出し
 // ------------------------------------------
 
 function ticketConfigOf(settings: StarSettingsMap, kind: TicketKind): TicketConfig | null {
@@ -123,10 +123,10 @@ return getSetting<Record<string, TicketRecord>>(settings, "ticket.channels", {})
 }
 
 // ------------------------------------------
-// 🎫 開設
+// 開設
 // ------------------------------------------
 
-// 🎫 チケットチャンネルを開く。既に同じ種別を開いていればその
+// チケットチャンネルを開く。既に同じ種別を開いていればその
 // チャンネルを返す（1人1件）。
 export async function openTicketChannel(
 deps: SeitouDeps,
@@ -165,7 +165,7 @@ return { channelId: created.id};
 }
 
 // ------------------------------------------
-// 🎫 クローズ
+// クローズ
 // ------------------------------------------
 
 async function closeTicketChannel(
@@ -215,7 +215,7 @@ return record.kind === "tsukigakure"
 : "チケットをクローズしました。";
 }
 
-// 🔄 クローズ処理の例外を利用者向けの結果文へ変換する（ボタンと
+// クローズ処理の例外を利用者向けの結果文へ変換する（ボタンと
 // コマンドで共通）。結果は必ず実行した本人へ返すこととし、失敗の
 // 理由はログにも残す。
 export async function closeTicketSafely(
@@ -235,10 +235,10 @@ return "チケットのクローズに失敗しました。運営に連絡して
 }
 
 // ------------------------------------------
-// 🎫 コマンド処理
+// コマンド処理
 // ------------------------------------------
 
-// 🎫 グループ (d) のコマンドなら処理して true を返す。
+// グループ (d) のコマンドなら処理して true を返す。
 export async function handleTicketCommand(
 deps: SeitouDeps,
 interaction: ChatInputCommandInteraction,
@@ -251,7 +251,7 @@ let message: string;
 
 if (name === "ticket" && sub === "panel") {
 // ------------------------------------------
-// 🎫 チケット受付パネル
+// チケット受付パネル
 // ------------------------------------------
 const config: TicketConfig = {
 category_id: interaction.options.getChannel("category", true).id,
@@ -274,7 +274,7 @@ interaction.options.getChannel("channel", true).id,
 );
 message = "チケット受付パネルを投稿しました。";
 } else if (name === "ticket") {
-// 🎫 ticket close
+// ticket close
 message = await closeTicketSafely(
 deps,
 guildId,
@@ -285,7 +285,7 @@ interaction.id,
 );
 } else if (sub === "panel") {
 // ------------------------------------------
-// 🌙 月隠れ受付パネル
+// 月隠れ受付パネル
 // ------------------------------------------
 const config: TicketConfig = {
 category_id: interaction.options.getChannel("category", true).id,
@@ -306,7 +306,7 @@ interaction.options.getChannel("channel", true).id,
 message = "月隠れ相談の受付パネルを投稿しました。";
 } else if (sub === "room") {
 // ------------------------------------------
-// 🌙 月隠れ: 限定チャンネル
+// 月隠れ: 限定チャンネル
 // ------------------------------------------
 const config = ticketConfigOf(deps.settings.getAll(guildId), "tsukigakure");
 if (!config) {
@@ -329,7 +329,7 @@ message = `限定チャンネル <#${created.id}> を作成しました。`;
 }
 } else {
 // ------------------------------------------
-// 🌙 月隠れ: 専用 VC
+// 月隠れ: 専用 VC
 // ------------------------------------------
 const config = ticketConfigOf(deps.settings.getAll(guildId), "tsukigakure");
 if (!config) {
@@ -352,10 +352,10 @@ return true;
 }
 
 // ------------------------------------------
-// 🎫 ボタン処理
+// ボタン処理
 // ------------------------------------------
 
-// 🎫 チケット系ボタン（open / close）を処理する。対象外なら false。
+// チケット系ボタン（open / close）を処理する。対象外なら false。
 export async function handleTicketButton(deps: SeitouDeps, interaction: ButtonInteraction): Promise<boolean> {
 const customId = interaction.customId;
 if (customId === "ticket:open:general" || customId === "ticket:open:tsukigakure") {
@@ -398,7 +398,7 @@ flags: MessageFlags.Ephemeral,
 });
 return true;
 }
-// 🗑️ 結果（転記失敗で削除しなかった等）を押した本人へ届けるため、
+// 結果（転記失敗で削除しなかった等）を押した本人へ届けるため、
 // 先に defer してから結果文で元の応答を編集する（/ticket close
 // コマンドと同じ結果文）。
 await interaction.deferReply({ flags: MessageFlags.Ephemeral});
@@ -407,7 +407,7 @@ logger.info("ticket_closed", { guild_id: guildId, channel_id: channelId, kind: r
 try {
 await interaction.editReply({ content: outcome});
 } catch (error) {
-// 🗑️ クローズ成功時はチャンネルごと削除されるため、元の応答を
+// クローズ成功時はチャンネルごと削除されるため、元の応答を
 // 編集できないことがある。その場合はチャンネルの消滅自体が
 // 結果として伝わるので、記録だけ残して再送はしない。
 logger.info("ticket_close_result_undelivered", {

@@ -1,7 +1,7 @@
 // ==========================================
-// 📨 読み上げ Bot のイベント処理
+// 読み上げ Bot のイベント処理
 // ==========================================
-// 📨 スラッシュコマンド（/join /leave /say）、メッセージ自動
+// スラッシュコマンド（/join /leave /say）、メッセージ自動
 // 読み上げ、Bot だけになったチャンネルからの自動退出を配線する。
 // 応答文と defer → 編集の流れは旧 Worker の実装に合わせてある。
 // 全スラッシュコマンドは [exec] 統一形式で記録する（DESIGN §3.4）。
@@ -21,15 +21,15 @@ import type { ReadAloudSettings } from "./settings.js";
 import type { ReadAloudVoiceService } from "./service.js";
 
 // ------------------------------------------
-// 🧩 依存
+// 依存
 // ------------------------------------------
 
 export interface ReadAloudDeps {
-  // 🤖 Bot の識別子（read_aloud_a / read_aloud_b）
+  // Bot の識別子（read_aloud_a / read_aloud_b）
   botId: BotId;
-  // 🤖 discord.js のクライアント
+  // discord.js のクライアント
   client: Client;
-  // 🔊 読み上げ音声サービス
+  // 読み上げ音声サービス
   service: ReadAloudVoiceService;
 }
 
@@ -38,7 +38,7 @@ function errorMessage(error: unknown): string {
 }
 
 // ------------------------------------------
-// 📨 イベント登録
+// イベント登録
 // ------------------------------------------
 
 export function registerReadAloudEvents(deps: ReadAloudDeps): void {
@@ -53,7 +53,7 @@ export function registerReadAloudEvents(deps: ReadAloudDeps): void {
     });
   });
 
-  // 🔊 VC 参加中ギルドの投稿を自動で読み上げる。Bot の投稿・
+  // VC 参加中ギルドの投稿を自動で読み上げる。Bot の投稿・
   // Guild 外・空本文は対象外（旧実装と同じ条件）。
   client.on(Events.MessageCreate, (message) => {
     if (message.author.bot || !message.guildId || !message.content) return;
@@ -68,7 +68,7 @@ export function registerReadAloudEvents(deps: ReadAloudDeps): void {
       });
   });
 
-  // 🔊 Bot が接続中のチャンネルから人がいなくなったら退出する。
+  // Bot が接続中のチャンネルから人がいなくなったら退出する。
   // 対象チャンネルに関わる状態変化のときだけ数え直す。
   client.on(Events.VoiceStateUpdate, (oldState, newState) => {
     const guildId = newState.guild.id;
@@ -89,12 +89,12 @@ export function registerReadAloudEvents(deps: ReadAloudDeps): void {
 }
 
 // ------------------------------------------
-// 💬 コマンド処理
+// コマンド処理
 // ------------------------------------------
 
 async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction): Promise<void> {
   const { service } = deps;
-  // ⌨️ オートコンプリート: 話者オプションだけ実候補を返す（名前の
+  // ⌨ オートコンプリート: 話者オプションだけ実候補を返す（名前の
   // 部分一致、上位25件）。それ以外と取得失敗時は空の候補。
   if (interaction.isAutocomplete()) {
     await handleAutocomplete(service, interaction);
@@ -193,7 +193,7 @@ async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction):
     try {
       const speakers = await service.listSpeakers();
       const lines = speakers.map((speaker) => `${speaker.id}: ${speaker.character}（${speaker.style}）`);
-      // 📄 2,000字制限に収まるよう分割して送る（先頭は defer の編集）。
+      // 2,000字制限に収まるよう分割して送る（先頭は defer の編集）。
       const chunks: string[] = [];
       let current = "使える話者一覧（ID: キャラクター（スタイル））";
       for (const line of lines) {
@@ -225,7 +225,7 @@ async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction):
 }
 
 // ------------------------------------------
-// ⌨️ オートコンプリート
+// ⌨ オートコンプリート
 // ------------------------------------------
 
 async function handleAutocomplete(
@@ -260,7 +260,7 @@ async function handleAutocomplete(
 }
 
 // ------------------------------------------
-// ⚙️ 設定コマンド（/config /guild-config）
+// 設定コマンド（/config /guild-config）
 // ------------------------------------------
 
 function hasManageGuild(command: ChatInputCommandInteraction): boolean {
@@ -356,7 +356,7 @@ async function handleSettingsCommand(
 }
 
 // ------------------------------------------
-// 📖 辞書コマンド（/dictionary）
+// 辞書コマンド（/dictionary）
 // ------------------------------------------
 
 async function handleDictionaryCommand(
@@ -432,7 +432,7 @@ async function handleDictionaryCommand(
 }
 
 // ------------------------------------------
-// 🗣️ 文字起こしコマンド（/transcribe）
+// 文字起こしコマンド（/transcribe）
 // ------------------------------------------
 
 async function handleTranscribeCommand(
@@ -460,7 +460,7 @@ async function handleTranscribeCommand(
     return;
   }
 
-  // 📌 start / stop は声を記録する操作のためサーバー管理権限を必須とする。
+  // start / stop は声を記録する操作のためサーバー管理権限を必須とする。
   if (!hasManageGuild(command)) {
     await command.reply({
       content: "文字起こしの開始・停止にはサーバー管理権限が必要です。",

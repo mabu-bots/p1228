@@ -1,15 +1,15 @@
 // ==========================================
-// 🗣️ 文字起こし（VC の発言 → テキスト化）
+// 文字起こし（VC の発言 → テキスト化）
 // ==========================================
-// 🗣️ 読み上げ Bot が接続中の VC で、発言者ごとの音声を受信して
+// 読み上げ Bot が接続中の VC で、発言者ごとの音声を受信して
 // STT エンジン（whisper.cpp server 互換 API）へ送り、結果を
 // 指定テキストチャンネルへ投稿する。
 //
-// 📌 受信には selfDeaf=false の接続が要る（service 側で再接続を
+// 受信には selfDeaf=false の接続が要る（service 側で再接続を
 // 調停する）。発話の区切りは @discordjs/voice の AfterSilence
 // （1.2秒の無音）で判定する。Bot の発言と短すぎる音声は対象外。
 //
-// ⚠️ 実音声の受信（DAVE / UDP）は読み上げ再生と同じく実地未検証
+// 実音声の受信（DAVE / UDP）は読み上げ再生と同じく実地未検証
 // の領域。ここではコードと単体テストで検証可能な形までを担う。
 
 import { EndBehaviorType, type VoiceConnection } from "@discordjs/voice";
@@ -17,10 +17,10 @@ import prism from "prism-media";
 import { logger } from "../logger.js";
 
 // ------------------------------------------
-// 🎛️ 音声整形（純粋関数）
+// 音声整形（純粋関数）
 // ------------------------------------------
 
-// 🎛️ 16bit PCM（モノラル）を WAV コンテナへ包む。
+// 16bit PCM（モノラル）を WAV コンテナへ包む。
 export function encodeWavPcm16Mono(samples: Int16Array, sampleRate: number): Buffer {
   const dataSize = samples.length * 2;
   const buffer = Buffer.alloc(44 + dataSize);
@@ -43,7 +43,7 @@ export function encodeWavPcm16Mono(samples: Int16Array, sampleRate: number): Buf
   return buffer;
 }
 
-// 🎛️ Discord から届く 48kHz ステレオ PCM（s16le）を、whisper が
+// Discord から届く 48kHz ステレオ PCM（s16le）を、whisper が
 // 期待する 16kHz モノラルへ変換する。ステレオは平均で畳み、
 // 48k→16k は3サンプル平均で間引く（簡易ローパスを兼ねる）。
 export function downmixStereo48kToMono16k(pcm: Buffer): Int16Array {
@@ -64,14 +64,14 @@ export function downmixStereo48kToMono16k(pcm: Buffer): Int16Array {
 }
 
 // ------------------------------------------
-// 🧠 STT エンジン
+// STT エンジン
 // ------------------------------------------
 
 export interface SttEngine {
   transcribe(wav: Buffer): Promise<string>;
 }
 
-// 🧠 whisper.cpp server（/inference）互換の STT クライアント。
+// whisper.cpp server（/inference）互換の STT クライアント。
 export class WhisperSttEngine implements SttEngine {
   private readonly baseUrl: string;
   private readonly language: string;
@@ -101,19 +101,19 @@ export class WhisperSttEngine implements SttEngine {
 }
 
 // ------------------------------------------
-// 🗣️ 発話受信と投稿
+// 発話受信と投稿
 // ------------------------------------------
 
 export interface VoiceTranscriberDeps {
-  // 🤖 Bot の識別子（ログ用）
+  // Bot の識別子（ログ用）
   botId: string;
-  // 🧠 STT エンジン
+  // STT エンジン
   engine: SttEngine;
-  // 👤 発言者の表示名解決（取得できなければ null）
+  // 発言者の表示名解決（取得できなければ null）
   displayName: (guildId: string, userId: string) => string | null;
-  // 🤖 Bot ユーザーかどうか（自分の読み上げ音声を拾わないため）
+  // Bot ユーザーかどうか（自分の読み上げ音声を拾わないため）
   isBotUser: (guildId: string, userId: string) => boolean;
-  // 📮 投稿先へ送る
+  // 投稿先へ送る
   post: (guildId: string, channelId: string, content: string) => Promise<void>;
 }
 
@@ -124,10 +124,10 @@ interface ActiveTranscription {
   inFlight: Set<string>;
 }
 
-// 🔊 発話の最小長（これ未満はノイズとして捨てる。48kHz ステレオ
+// 発話の最小長（これ未満はノイズとして捨てる。48kHz ステレオ
 // s16le = 1秒あたり 192,000 バイト）。
 const MIN_PCM_BYTES = 57_600; // 約0.3秒
-// 🔊 発話の最大長（2分で打ち切る）。
+// 発話の最大長（2分で打ち切る）。
 const MAX_PCM_BYTES = 192_000 * 120;
 
 export class VoiceTranscriber {
@@ -143,7 +143,7 @@ export class VoiceTranscriber {
     return this.active.get(guildId)?.channelId ?? null;
   }
 
-  // 🗣️ 文字起こしを開始する。既に開始済みなら投稿先だけ更新する。
+  // 文字起こしを開始する。既に開始済みなら投稿先だけ更新する。
   start(guildId: string, connection: VoiceConnection, channelId: string): void {
     const existing = this.active.get(guildId);
     if (existing && existing.connection === connection) {
@@ -168,7 +168,7 @@ export class VoiceTranscriber {
     });
   }
 
-  // 🗣️ 文字起こしを停止する。
+  // 文字起こしを停止する。
   stop(guildId: string): void {
     const entry = this.active.get(guildId);
     if (!entry) return;
@@ -177,7 +177,7 @@ export class VoiceTranscriber {
     logger.info("transcription_stopped", { bot_id: this.deps.botId, guild_id: guildId });
   }
 
-  // 🗣️ 発話開始: その発言者の音声ストリームを購読し、無音で
+  // 発話開始: その発言者の音声ストリームを購読し、無音で
   // 区切れたら文字起こしして投稿する。
   private handleSpeakingStart(guildId: string, userId: string): void {
     const entry = this.active.get(guildId);
@@ -218,7 +218,7 @@ export class VoiceTranscriber {
       finish(true);
     });
     opusStream.on("error", () => {
-      // 📌 発言者が退出した等でストリームが切れた場合は破棄する。
+      // 発言者が退出した等でストリームが切れた場合は破棄する。
       decoder.destroy();
       entry.inFlight.delete(userId);
     });

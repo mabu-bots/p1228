@@ -1,16 +1,16 @@
 // ==========================================
-// 💾 マイグレーション SQL の埋め込み
+// マイグレーション SQL の埋め込み
 // ==========================================
-// 💾 旧実装（Go Gateway）の gateway/internal/storage/migrations/ に
+// 旧実装（Go Gateway）の gateway/internal/storage/migrations/ に
 // あった 001〜005 の SQL をそのまま埋め込んだもの。
 // 原文は src/db/migrations/*.sql にも同梱し、内容の一致はテストで担保する。
-// ⚠️ スキーマ変更・データ変換はしない。新しい migration が必要に
+// スキーマ変更・データ変換はしない。新しい migration が必要に
 // なっても追加のみとし、既存データの書き換えは避ける（DESIGN §3.3）。
 
 export interface Migration {
-  // 🔢 マイグレーションのバージョン（ファイル名の番号）
+  // マイグレーションのバージョン（ファイル名の番号）
   version: number;
-  // 📄 適用する SQL 本文
+  // 適用する SQL 本文
   sql: string;
 }
 

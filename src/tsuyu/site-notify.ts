@@ -1,11 +1,11 @@
 // ==========================================
-// 📮 公式サイト通知ポーラー（月結）
+// 公式サイト通知ポーラー（月結）
 // ==========================================
-// 📮 公式サイト（Yanagi）の連携 API を定期確認し、新規の参加申請・
+// 公式サイト（Yanagi）の連携 API を定期確認し、新規の参加申請・
 // お問い合わせを運営チャンネルへ通知する。承認・却下などの操作は
 // 行わない（通知専用。2026-12-02 のユーザー決定）。
 //
-// 🔌 接続契約（サイト側はこの契約で実装する）:
+// 接続契約（サイト側はこの契約で実装する）:
 //   GET {base}/api/integration/notifications?kind=<kind>&after=<id>
 //   Authorization: Bearer <共有シークレット>
 //   → 200 { "items": [...], "latestId": <number> }
@@ -13,14 +13,14 @@
 //   createdAt }。latestId はその種別の現在の最大 id（新着が無い
 //   ときのカーソル初期化に使う）。
 //
-// 📌 初回（カーソル未保存）は既存分を通知せず、latestId へ合わせて
+// 初回（カーソル未保存）は既存分を通知せず、latestId へ合わせて
 // 開始する。通知は1件ごとにカーソルを進めるため、途中で失敗して
 // も再送は失敗分だけで済む。取得自体の失敗ではカーソルを進めない。
 
 import { logger } from "../logger.js";
 
 // ------------------------------------------
-// 📮 型
+// 型
 // ------------------------------------------
 
 export type SiteNotifyKind = "application" | "contact";
@@ -29,10 +29,10 @@ export const SITE_NOTIFY_KINDS: readonly SiteNotifyKind[] = ["application", "con
 
 export interface SiteNotificationItem {
   id: number;
-  // 📌 申請番号 / 問い合わせ番号（サイト側の人間向け識別子）
+  // 申請番号 / 問い合わせ番号（サイト側の人間向け識別子）
   number: string;
   displayName: string;
-  // 📌 種別固有の1行要約（申請: 関係性など / 問い合わせ: カテゴリ）
+  // 種別固有の1行要約（申請: 関係性など / 問い合わせ: カテゴリ）
   summary: string;
   createdAt: string;
 }
@@ -50,10 +50,10 @@ export interface SiteNotifyDeps {
 }
 
 // ------------------------------------------
-// 🔌 サイト API クライアント
+// サイト API クライアント
 // ------------------------------------------
 
-// 🔌 連携 API から1ページ取得する。形が崩れていたら例外にする
+// 連携 API から1ページ取得する。形が崩れていたら例外にする
 // （カーソルを進めず次回に再試行させるため）。
 export async function fetchSiteNotifyPage(
   baseUrl: string,
@@ -88,7 +88,7 @@ export async function fetchSiteNotifyPage(
 }
 
 // ------------------------------------------
-// 📮 ポーリング本体
+// ポーリング本体
 // ------------------------------------------
 
 export interface PollOutcome {
@@ -96,7 +96,7 @@ export interface PollOutcome {
   initialized: boolean;
 }
 
-// 📮 1種別分を確認する。初回は初期化のみ（通知しない）。
+// 1種別分を確認する。初回は初期化のみ（通知しない）。
 export async function pollSiteNotifyKind(
   deps: SiteNotifyDeps,
   kind: SiteNotifyKind,
@@ -120,7 +120,7 @@ export async function pollSiteNotifyKind(
   return { notified, initialized: false };
 }
 
-// 📮 全種別を確認する。1種別の失敗で他種別を止めない。
+// 全種別を確認する。1種別の失敗で他種別を止めない。
 export async function pollSiteNotifications(deps: SiteNotifyDeps): Promise<void> {
   for (const kind of SITE_NOTIFY_KINDS) {
     try {
@@ -138,7 +138,7 @@ export async function pollSiteNotifications(deps: SiteNotifyDeps): Promise<void>
 }
 
 // ------------------------------------------
-// 🕐 定期実行
+// 定期実行
 // ------------------------------------------
 
 export class SiteNotifyPoller {
@@ -164,7 +164,7 @@ export class SiteNotifyPoller {
     }
   }
 
-  // 📮 重なり防止付きで1回回す（テストからも直接呼べる）。
+  // 重なり防止付きで1回回す（テストからも直接呼べる）。
   async tick(): Promise<void> {
     if (this.running) return;
     this.running = true;
@@ -177,7 +177,7 @@ export class SiteNotifyPoller {
 }
 
 // ------------------------------------------
-// 🖨️ 通知の整形
+// 通知の整形
 // ------------------------------------------
 
 export interface SiteNotifyMessage {
@@ -185,7 +185,7 @@ export interface SiteNotifyMessage {
   fields: { name: string; value: string }[];
 }
 
-// 🖨️ 通知1件を Discord 埋め込み用の素データへ整形する。
+// 通知1件を Discord 埋め込み用の素データへ整形する。
 export function formatSiteNotification(
   kind: SiteNotifyKind,
   item: SiteNotificationItem,

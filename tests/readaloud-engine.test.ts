@@ -1,7 +1,7 @@
 // ==========================================
-// 🧪 VOICEVOX 連携と音声キャッシュのテスト
+// VOICEVOX 連携と音声キャッシュのテスト
 // ==========================================
-// 🎙️ fetch をモックし、実サーバーには接続しない。
+// fetch をモックし、実サーバーには接続しない。
 import assert from "node:assert/strict";
 import { mkdtemp, readdir, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ import {
   type FetchFn,
 } from "../src/readaloud/engine.js";
 
-// 🧪 最小の WAV バイト列（44バイトのヘッダ＋中身）。
+// 最小の WAV バイト列（44バイトのヘッダ＋中身）。
 function fakeWav(payloadBytes = 56): Buffer {
   const audio = Buffer.alloc(44 + payloadBytes, 0);
   audio.write("RIFF", 0, "ascii");
@@ -28,7 +28,7 @@ interface RecordedCall {
   body?: string;
 }
 
-// 🧪 audio_query / synthesis を再現する fetch モック。
+// audio_query / synthesis を再現する fetch モック。
 function mockFetch(calls: RecordedCall[], synthesisAudio: Buffer = fakeWav()): FetchFn {
   return (async (input: unknown, init?: { body?: string }) => {
     const url = String(input);

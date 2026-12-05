@@ -1,7 +1,7 @@
 // ==========================================
-// 🤖 星燈（general）の起動
+// 星燈（general）の起動
 // ==========================================
-// 🤖 discord.js で直接 Discord へ接続する（旧構成の Gateway 集約は
+// discord.js で直接 Discord へ接続する（旧構成の Gateway 集約は
 // 廃止）。起動時にコマンド定義をまとめて登録し、イベント処理は
 // seitou/events.ts へ委ねる。
 
@@ -18,13 +18,13 @@ import { SEITOU_COMMANDS } from "../seitou/commands.js";
 import type { SeitouDeps } from "../seitou/deps.js";
 import { errorMessage } from "../seitou/shared.js";
 
-// 🤖 星燈を起動する。トークンは呼び出し側で確認済みの前提。
+// 星燈を起動する。トークンは呼び出し側で確認済みの前提。
 export async function startGeneralBot(config: Config): Promise<Client> {
   setLogService("general");
   const store = openDatabase({ path: config.dbPath });
   const client = new Client({
     intents: [
-      // 📌 表側はインタラクションだけを受けるため GUILDS のみ。
+      // 表側はインタラクションだけを受けるため GUILDS のみ。
       // 特権 intent（GUILD_MEMBERS / MESSAGE_CONTENT）とイベント
       // 自動処理は裏方 Bot へ分離した（DESIGN §7 の分割記録）。
       GatewayIntentBits.Guilds,
@@ -39,7 +39,7 @@ export async function startGeneralBot(config: Config): Promise<Client> {
   };
   registerSeitouEvents(deps);
 
-  // 🎮 プレゼンス・サイクル（DESIGN §3.2）: 接続イベントへ起点の
+  // プレゼンス・サイクル（DESIGN §3.2）: 接続イベントへ起点の
   // 扱いを対応づける（READY=数え直し / RESUMED=保持 / 切断=破棄）。
   const presence = new PresenceCycle({
     displayName: config.bots.general.displayName,
@@ -52,7 +52,7 @@ export async function startGeneralBot(config: Config): Promise<Client> {
   client.on(Events.ShardResume, () => presence.markResumed());
   client.on(Events.ShardDisconnect, () => presence.markDisconnected());
 
-  // 🩺 DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
+  // DB ヘルス監視: 障害表示の自動トリガー（DESIGN §6-7）
   const health = new HealthMonitor({
     botId: "general",
     ping: () => store.ping(),
@@ -62,7 +62,7 @@ export async function startGeneralBot(config: Config): Promise<Client> {
 
   client.once(Events.ClientReady, (readyClient) => {
     logger.info("bot_ready", { bot_id: "general", user: readyClient.user.tag });
-    // 💬 コマンド定義をまとめて登録する（内容が同じなら Discord 側で
+    // コマンド定義をまとめて登録する（内容が同じなら Discord 側で
     // 実質 no-op。再登録は定義変更時の反映も兼ねる）。
     void (async () => {
       try {

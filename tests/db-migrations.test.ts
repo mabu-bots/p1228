@@ -1,7 +1,7 @@
 // ==========================================
-// 💾 DB 層テスト: マイグレーションとスキーマ互換
+// DB 層テスト: マイグレーションとスキーマ互換
 // ==========================================
-// 💾 空 DB への適用、記録済み DB の再オープン（再適用しないこと）、
+// 空 DB への適用、記録済み DB の再オープン（再適用しないこと）、
 // 旧形式（001 / 002 のみ適用済み）DB のアップグレードを検証する。
 // 時刻は全て固定時計で与える。
 
@@ -14,7 +14,7 @@ import Database from "better-sqlite3";
 import { MIGRATIONS, openDatabase } from "../src/db/index.js";
 
 // ------------------------------------------
-// 🧰 フィクスチャの土台
+// フィクスチャの土台
 // ------------------------------------------
 
 const T1 = new Date("2026-11-28T12:00:00.000Z");
@@ -34,7 +34,7 @@ function tableNames(db: Database.Database): string[] {
   return rows.map((row) => row.name);
 }
 
-// 📋 DESIGN §3.3 の25テーブル＋サイト通知カーソル＋schema_migrations
+// DESIGN §3.3 の25テーブル＋サイト通知カーソル＋schema_migrations
 const EXPECTED_TABLES = [
   "audio_engine_settings",
   "audit_logs",
@@ -66,7 +66,7 @@ const EXPECTED_TABLES = [
 ];
 
 // ------------------------------------------
-// 💾 埋め込み SQL の同一性
+// 埋め込み SQL の同一性
 // ------------------------------------------
 
 test("埋め込み SQL は同梱の .sql ファイルと完全一致する", () => {
@@ -79,7 +79,7 @@ test("埋め込み SQL は同梱の .sql ファイルと完全一致する", () 
   ];
   assert.equal(MIGRATIONS.length, 5);
   MIGRATIONS.forEach((migration, index) => {
-    // 📁 テストは dist/tests から動くため、ソースツリー側の原典を読む
+    // テストは dist/tests から動くため、ソースツリー側の原典を読む
     const onDisk = readFileSync(
       new URL(`../../src/db/migrations/${files[index]}`, import.meta.url),
       "utf8",
@@ -90,7 +90,7 @@ test("埋め込み SQL は同梱の .sql ファイルと完全一致する", () 
 });
 
 // ------------------------------------------
-// 💾 空 DB への適用
+// 空 DB への適用
 // ------------------------------------------
 
 test("空 DB に 001〜005 が適用され、26テーブル＋記録が揃う", () => {
@@ -98,21 +98,21 @@ test("空 DB に 001〜005 が適用され、26テーブル＋記録が揃う", 
   try {
     const store = openDatabase({ path, hooks: { clock: () => T1 } });
     assert.deepEqual(tableNames(store.raw), EXPECTED_TABLES);
-    // 📝 記録は4件、適用時刻は固定時計の値
+    // 記録は4件、適用時刻は固定時計の値
     const applied = store.appliedMigrations();
     assert.deepEqual(
       applied.map((row) => row.version),
       [1, 2, 3, 4, 5],
     );
     assert.ok(applied.every((row) => row.applied_at === "2026-11-28T12:00:00.000000000Z"));
-    // 🎭 003 の列が user_inventory にある
+    // 003 の列が user_inventory にある
     const columns = store.raw
       .prepare("PRAGMA table_info(user_inventory)")
       .all()
       .map((row) => (row as { name: string }).name);
     assert.ok(columns.includes("role_status"));
     assert.ok(columns.includes("role_id"));
-    // 💾 プラグマは旧実装に合わせる
+    // プラグマは旧実装に合わせる
     assert.equal(store.raw.pragma("journal_mode", { simple: true }), "wal");
     assert.equal(store.raw.pragma("foreign_keys", { simple: true }), 1);
     store.close();
@@ -122,7 +122,7 @@ test("空 DB に 001〜005 が適用され、26テーブル＋記録が揃う", 
 });
 
 // ------------------------------------------
-// 💾 再オープンで再適用しない
+// 再オープンで再適用しない
 // ------------------------------------------
 
 test("記録済み DB を開き直しても migration は再適用されない", () => {
@@ -151,13 +151,13 @@ test("記録済み DB を開き直しても migration は再適用されない",
 });
 
 // ------------------------------------------
-// 💾 旧形式 DB（001 / 002 のみ）のアップグレード
+// 旧形式 DB（001 / 002 のみ）のアップグレード
 // ------------------------------------------
 
 test("001 / 002 のみ適用済みの旧 DB は 003〜005 で引き上げられる", () => {
   const { dir, path } = tempDbPath();
   try {
-    // 🏗️ 旧形式のフィクスチャを手で組む: 001 / 002 を適用して記録し、
+    // 旧形式のフィクスチャを手で組む: 001 / 002 を適用して記録し、
     // 003 以前の購入行（role 列なし）を1件入れる。
     const raw = new Database(path);
     raw.pragma("journal_mode = WAL");
@@ -175,7 +175,7 @@ test("001 / 002 のみ適用済みの旧 DB は 003〜005 で引き上げられ�
       .run();
     raw.close();
 
-    // 💾 新実装で開く（固定時計 T1 = 2026-11-28 12:00）。
+    // 新実装で開く（固定時計 T1 = 2026-11-28 12:00）。
     // 003 が列を足し、004 が「003 適用より前の購入」を fulfilled にする。
     const store = openDatabase({ path, hooks: { clock: () => T1 } });
     assert.deepEqual(
