@@ -19,7 +19,21 @@ export function hasServerAdminPermission(permissions: bigint | null | undefined)
 // 一般コマンド（omikuji / points / lottery / buy / ai）と、
 // shop list・ticket close は一般利用者でも実行できる。
 export function isAdminCommand(commandName: string, subcommandName: string): boolean {
-  if (["omikuji", "points", "lottery", "buy", "ai"].includes(commandName)) return false;
+  if (
+    [
+      "omikuji",
+      "points",
+      "lottery",
+      "buy",
+      "ai",
+      "game",
+      "today",
+      "random",
+      "profile",
+      "ranking",
+    ].includes(commandName)
+  )
+    return false;
   if (commandName === "shop" && subcommandName === "list") return false;
   if (commandName === "ticket" && subcommandName === "close") return false;
   return true;

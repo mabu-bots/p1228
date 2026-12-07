@@ -34,6 +34,7 @@ import { buildBulkDeleteLog, buildMessageDeleteLog, buildMessageEditLog } from "
 import { dispatchBackstageCommand, dispatchCommand } from "./dispatcher.js";
 import { handleRolePanelButton } from "./admin.js";
 import { handleTicketButton } from "./tickets.js";
+import { handleGameButton } from "./games-handler.js";
 import { SeitouState } from "./state.js";
 
 // ------------------------------------------
@@ -71,6 +72,7 @@ async function handleInteraction(
   if (interaction.isButton()) {
     // 裏方はボタンを扱わない（パネルのボタンは星燈の担当）。
     if (dispatch === dispatchBackstageCommand) return;
+    if (await handleGameButton(deps, interaction)) return;
     if (await handleTicketButton(deps, interaction)) return;
     if (interaction.customId.startsWith("star-role:")) {
       await handleRolePanelButton(deps, interaction);

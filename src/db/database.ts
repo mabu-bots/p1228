@@ -136,6 +136,16 @@ export class Store {
     points.listOmikujiDraws(this.ctx, guildId, userId);
   drawOmikuji = (args: Parameters<typeof points.drawOmikuji>[1]) =>
     points.drawOmikuji(this.ctx, args);
+  settleGame = (args: Parameters<typeof points.settleGame>[1]) => points.settleGame(this.ctx, args);
+  adjustGamePoints = (args: Parameters<typeof points.adjustGamePoints>[1]) =>
+    points.adjustGamePoints(this.ctx, args);
+  getGameProfile = (guildId: string, userId: string) =>
+    points.getGameProfile(this.ctx, guildId, userId);
+  getGameRanking = (guildId: string, limit?: number) =>
+    points.getGameRanking(this.ctx, guildId, limit);
+  listGameLedger = (guildId: string, filter?: Parameters<typeof points.listGameLedger>[2]) =>
+    points.listGameLedger(this.ctx, guildId, filter);
+  getGameStats = (guildId: string) => points.getGameStats(this.ctx, guildId);
 
   // ---- ショップ（shop） ----
   upsertShopItem = (guildId: string, item: shop.ShopItem) =>

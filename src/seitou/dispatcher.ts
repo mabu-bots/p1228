@@ -14,6 +14,8 @@ import { handlePointsCommand } from "./points.js";
 import { handleVcAutoCommand } from "./vc-auto.js";
 import { handleTicketCommand } from "./tickets.js";
 import { handleAiCommand } from "./ai.js";
+import { GAME_COMMAND_NAMES, handleGameCommand } from "./games-handler.js";
+import { GAME_ADMIN_COMMAND_NAMES, handleGameAdminCommand } from "./games-admin.js";
 import { replyEphemeral } from "./reply.js";
 
 // スラッシュコマンドを処理する。権限不足などの応答もここで行う。
@@ -65,6 +67,7 @@ export async function dispatchCommand(
   if (await handlePointsCommand(deps, interaction)) return;
   if (await handleVcAutoCommand(deps, interaction)) return;
   if (await handleTicketCommand(deps, interaction)) return;
+  if (await handleGameCommand(deps, interaction)) return;
   if (await handleAiCommand(deps, interaction)) return;
 
   await replyEphemeral(interaction, "このコマンドには対応していません。");
@@ -76,8 +79,9 @@ export async function dispatchCommand(
 
 // 裏方機能の設定コマンドだけを受け付ける。対象は welcome /
 // goodbye / autorole / blacklist / logs / sticky（admin.ts）、
-// game-config（points.ts）、vc-auto（vc-auto.ts）。いずれも
-// 管理コマンドのため、サーバー管理権限が必須。
+// game-config（points.ts）、vc-auto（vc-auto.ts）、ゲーム管理系
+// （games-admin.ts）。いずれも管理コマンドのため、サーバー管理
+// 権限が必須。
 export async function dispatchBackstageCommand(
   deps: SeitouDeps,
   interaction: ChatInputCommandInteraction,
@@ -87,7 +91,10 @@ export async function dispatchBackstageCommand(
     return;
   }
   const commandName = interaction.commandName;
-  if (!BACKSTAGE_COMMAND_NAMES.includes(commandName)) {
+  if (
+    !BACKSTAGE_COMMAND_NAMES.includes(commandName) &&
+    !GAME_ADMIN_COMMAND_NAMES.includes(commandName)
+  ) {
     await replyEphemeral(interaction, "このコマンドには対応していません。");
     return;
   }
@@ -105,6 +112,7 @@ export async function dispatchBackstageCommand(
   }
   if (commandName === "game-config" && (await handlePointsCommand(deps, interaction))) return;
   if (commandName === "vc-auto" && (await handleVcAutoCommand(deps, interaction))) return;
+  if (await handleGameAdminCommand(deps, interaction)) return;
 
   await replyEphemeral(interaction, "このコマンドには対応していません。");
 }

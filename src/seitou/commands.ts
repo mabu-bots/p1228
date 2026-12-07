@@ -489,6 +489,72 @@ const tsukigakure = new SlashCommandBuilder()
       ),
   );
 
+// ミニゲーム（suzushiro 移植分。ゲーム本体は /game のメニューから
+// ボタンで遊ぶ）
+const game = new SlashCommandBuilder()
+  .setName("game")
+  .setDescription("ミニゲーム（サイコロ・じゃんけん・スロット・ブラックジャック等）を開きます");
+
+const today = new SlashCommandBuilder().setName("today").setDescription("今日の○○を占います");
+
+const random = new SlashCommandBuilder()
+  .setName("random")
+  .setDescription("今日のひとことガチャを引きます");
+
+const profile = new SlashCommandBuilder()
+  .setName("profile")
+  .setDescription("ゲームプロフィールを表示します")
+  .addUserOption((option) => option.setName("user").setDescription("対象ユーザー"));
+
+const ranking = new SlashCommandBuilder()
+  .setName("ranking")
+  .setDescription("ゲームポイントランキングを表示します");
+
+// ゲーム管理（影縫。suzushiro の管理系3件の移植）
+const gamePoints = new SlashCommandBuilder()
+  .setName("game-points")
+  .setDescription("ユーザーのゲームポイントを変更します")
+  .addUserOption((option) =>
+    option.setName("user").setDescription("対象ユーザー").setRequired(true),
+  )
+  .addIntegerOption((option) =>
+    option
+      .setName("amount")
+      .setDescription("変更するポイント（マイナス可）")
+      .setRequired(true)
+      .setMinValue(-1000000)
+      .setMaxValue(1000000),
+  )
+  .addStringOption((option) =>
+    option.setName("reason").setDescription("変更理由").setRequired(true).setMaxLength(200),
+  );
+
+const gameLogs = new SlashCommandBuilder()
+  .setName("game-logs")
+  .setDescription("ゲームの監査ログを確認します")
+  .addUserOption((option) => option.setName("user").setDescription("調査対象ユーザー"))
+  .addStringOption((option) =>
+    option
+      .setName("game")
+      .setDescription("ゲームを指定")
+      .addChoices(
+        { name: "🎲 サイコロ", value: "dice" },
+        { name: "🪙 コイントス", value: "coin" },
+        { name: "✊ じゃんけん", value: "rps" },
+        { name: "🎯 HIGH & LOW", value: "highlow" },
+        { name: "🎰 スロット", value: "slots" },
+        { name: "🃏 ブラックジャック", value: "blackjack" },
+        { name: "🎯 ルーレット", value: "roulette" },
+        { name: "❓ クイズ", value: "quiz" },
+        { name: "🔢 数字当て", value: "numberguess" },
+        { name: "⚙️ システム", value: "system" },
+      ),
+  );
+
+const gameStats = new SlashCommandBuilder()
+  .setName("game-stats")
+  .setDescription("ミニゲームの統計情報を表示します");
+
 const ai = new SlashCommandBuilder()
   .setName("ai")
   .setDescription("ローカルAIに質問します")
@@ -499,7 +565,7 @@ const ai = new SlashCommandBuilder()
 const ping = new SlashCommandBuilder().setName("ping").setDescription("星燈の応答状態を確認します");
 
 // ------------------------------------------
-// 登録用 JSON（表側＝星燈 10件／裏方＝影縫 8件）
+// 登録用 JSON（表側＝星燈 15件／裏方＝影縫 11件）
 // ------------------------------------------
 // 2026-12-05 のユーザー指示で、裏方機能（welcome 等のイベント
 // 自動処理）の設定コマンドは裏方 Bot「影縫」へ移植した。星燈には
@@ -519,6 +585,11 @@ const frontBuilders: CommandBuilder[] = [
   buy,
   ticket,
   tsukigakure,
+  game,
+  today,
+  random,
+  profile,
+  ranking,
   ai,
 ];
 
@@ -531,6 +602,9 @@ const backstageBuilders: CommandBuilder[] = [
   sticky,
   gameConfig,
   vcAuto,
+  gamePoints,
+  gameLogs,
+  gameStats,
 ];
 
 // 星燈（表側）が登録するコマンド定義一式。

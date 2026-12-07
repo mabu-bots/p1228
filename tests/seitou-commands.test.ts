@@ -34,7 +34,7 @@ function subcommands(command: CommandShape): OptionShape[] {
   return (command.options ?? []).filter((option) => option.type === 1);
 }
 
-test("星燈（表側）は10件で、名前と順序が分割後の定義と一致する", () => {
+test("星燈（表側）は15件で、名前と順序が定義と一致する", () => {
   assert.deepEqual(
     frontCommands.map((command) => command.name),
     [
@@ -47,15 +47,32 @@ test("星燈（表側）は10件で、名前と順序が分割後の定義と一
       "buy",
       "ticket",
       "tsukigakure",
+      "game",
+      "today",
+      "random",
+      "profile",
+      "ranking",
       "ai",
     ],
   );
 });
 
-test("影縫（裏方）は移植された8件で、名前と順序が定義と一致する", () => {
+test("影縫（裏方）は11件で、名前と順序が定義と一致する", () => {
   assert.deepEqual(
     backstageCommands.map((command) => command.name),
-    ["welcome", "goodbye", "autorole", "blacklist", "logs", "sticky", "game-config", "vc-auto"],
+    [
+      "welcome",
+      "goodbye",
+      "autorole",
+      "blacklist",
+      "logs",
+      "sticky",
+      "game-config",
+      "vc-auto",
+      "game-points",
+      "game-logs",
+      "game-stats",
+    ],
   );
 });
 
@@ -82,6 +99,14 @@ test("サブコマンドは合計25件（表側9件＋裏方16件）", () => {
       shop: ["list", "add"],
       buy: [],
       "vc-auto": ["set", "remove", "list"],
+      "game-points": [],
+      "game-logs": [],
+      "game-stats": [],
+      game: [],
+      today: [],
+      random: [],
+      profile: [],
+      ranking: [],
       ticket: ["panel", "close"],
       tsukigakure: ["panel", "room", "vc"],
       ai: [],
