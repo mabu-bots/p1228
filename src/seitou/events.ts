@@ -30,6 +30,7 @@ import { moveSticky } from "./sticky.js";
 import { sendLog } from "./log.js";
 import { addGuildRole, sendChannelMessage } from "./discord-ops.js";
 import { cleanupStaleTemps, handleVcAutoVoice } from "./vc-auto.js";
+import { buildBulkDeleteLog, buildMessageDeleteLog, buildMessageEditLog } from "./message-cache.js";
 import { dispatchBackstageCommand, dispatchCommand } from "./dispatcher.js";
 import { handleRolePanelButton } from "./admin.js";
 import { handleTicketButton } from "./tickets.js";
@@ -333,7 +334,19 @@ async function repostSticky(deps: SeitouDeps, guildId: string, channelId: string
 
 async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<void> {
   const guildId = message.guildId;
-  if (!guildId || !message.author?.id || message.author.bot) return;
+  if (!guildId || !message.author?.id) return;
+  // 削除・編集ログに本文を付けるため、Bot の投稿も含めて直近分を
+  // キャッシュする（有界・永続化なし。message-cache.ts 参照）。
+  deps.state.messageCache.put({
+    guildId,
+    channelId: message.channelId,
+    messageId: message.id,
+    authorId: message.author.id,
+    authorName: message.author.globalName || message.author.username || message.author.id,
+    content: message.content ?? "",
+    attachmentCount: message.attachments?.size ?? 0,
+  });
+  if (message.author.bot) return;
   const settings = deps.settings.getAll(guildId);
   // メッセージ報酬（冪等性は台帳の event_key が担保する）。
   const game = gameConfigOf(settings);
@@ -361,12 +374,35 @@ async function handleMessageUpdate(
   const guildId = newMessage.guildId;
   if (!guildId) return;
   const settings = deps.settings.getAll(guildId);
+  const cache = deps.state.messageCache;
+  const before = cache.get(guildId, newMessage.channelId, newMessage.id);
+  const afterContent = typeof newMessage.content === "string" ? newMessage.content : null;
   await sendLog(
     deps,
     settings,
     "message_edit",
-    `メッセージ編集: <#${newMessage.channelId}> / \`${newMessage.id}\``,
+    buildMessageEditLog(before, afterContent, {
+      channelId: newMessage.channelId,
+      messageId: newMessage.id,
+    }),
   );
+  // 次の編集・削除に備えて、キャッシュを編集後の本文へ更新する。
+  if (afterContent !== null) {
+    if (before) {
+      cache.updateContent(guildId, newMessage.channelId, newMessage.id, afterContent);
+    } else if (newMessage.author?.id) {
+      cache.put({
+        guildId,
+        channelId: newMessage.channelId,
+        messageId: newMessage.id,
+        authorId: newMessage.author.id,
+        authorName:
+          newMessage.author.globalName || newMessage.author.username || newMessage.author.id,
+        content: afterContent,
+        attachmentCount: newMessage.attachments?.size ?? 0,
+      });
+    }
+  }
 }
 
 async function handleMessageDelete(
@@ -376,12 +412,15 @@ async function handleMessageDelete(
   const guildId = message.guildId;
   if (!guildId) return;
   const settings = deps.settings.getAll(guildId);
+  const cache = deps.state.messageCache;
+  const entry = cache.get(guildId, message.channelId, message.id);
   await sendLog(
     deps,
     settings,
     "message_delete",
-    `メッセージ削除: <#${message.channelId}> / \`${message.id}\``,
+    buildMessageDeleteLog(entry, { channelId: message.channelId, messageId: message.id }),
   );
+  cache.remove(guildId, message.channelId, message.id);
   const sticky = deps.store.getStickyMessage(guildId, message.channelId);
   if (sticky && sticky.messageId === message.id) {
     await repostSticky(deps, guildId, message.channelId);
@@ -475,12 +514,15 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
       if (!guildId) return;
       const settings: StarSettingsMap = deps.settings.getAll(guildId);
       const ids = [...messages.keys()];
+      const cache = deps.state.messageCache;
+      const cached = cache.listByIds(guildId, channel.id, ids);
       await sendLog(
         deps,
         settings,
         "message_delete",
-        `${ids.length}件のメッセージを一括削除: <#${channel.id}>`,
+        buildBulkDeleteLog(cached, { channelId: channel.id, total: ids.length }),
       );
+      for (const id of ids) cache.remove(guildId, channel.id, id);
       const sticky = deps.store.getStickyMessage(guildId, channel.id);
       if (sticky && ids.includes(sticky.messageId)) {
         await repostSticky(deps, guildId, channel.id);

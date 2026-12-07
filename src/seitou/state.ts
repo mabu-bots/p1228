@@ -7,9 +7,14 @@
 // ロール変更の記録は、メンバーの以前のロールがここに入っている場合に
 // だけ行う（旧実装と同じ）。
 
+import { MessageCache } from "./message-cache.js";
+
 export class SeitouState {
   // ギルド名（guildId → 名前）
   readonly guildNames = new Map<string, string>();
+  // 監査ログ（削除・編集）用の直近メッセージキャッシュ。
+  // 有界（容量・TTL）で永続化しない。詳細は message-cache.ts。
+  readonly messageCache = new MessageCache();
   // メンバー表示名（"guildId:userId" → 名前）
   readonly memberNames = new Map<string, string>();
   // メンバーのロール集合（"guildId:userId" → ロールID集合）
@@ -55,5 +60,6 @@ export class SeitouState {
       for (const key of map.keys()) if (key.startsWith(prefix)) map.delete(key);
     }
     this.guildNames.delete(guildId);
+    this.messageCache.clearGuild(guildId);
   }
 }

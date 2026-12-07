@@ -2,8 +2,9 @@
 // イベントログの送信
 // ==========================================
 // 設定キー `log.<種別>` に送信先チャンネルがあれば、そこへ
-// ログ本文を送る（旧 sendLog 相当）。ログ本文にはメッセージ本文を
-// 含めない（旧実装の方針をそのまま引き継ぐ）。
+// ログ本文を送る（旧 sendLog 相当）。メッセージの削除・編集ログ
+// には、直近キャッシュ（message-cache.ts）にある場合だけ本文を
+// 含める（2026-12-07 の判断記録。DESIGN 参照）。
 
 import type { SeitouDeps } from "./deps.js";
 import { getSetting, type StarSettingsMap } from "./settings.js";
