@@ -19,6 +19,7 @@ import type { BotId } from "../config.js";
 import { execLog, logger } from "../logger.js";
 import type { ReadAloudSettings } from "./settings.js";
 import type { ReadAloudVoiceService } from "./service.js";
+import { applyFingerprint } from "../seitou/reply.js";
 
 // ------------------------------------------
 // 依存
@@ -164,7 +165,9 @@ async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction):
     await command.deferReply({ flags: MessageFlags.Ephemeral });
     try {
       await service.speak(guildId, text, userId);
-      await command.editReply({ content: "読み上げキューに追加しました。" });
+      await command.editReply({
+        content: applyFingerprint("読み上げキューに追加しました。", guildId || null),
+      });
       execLog(name, guildId || undefined, command.channelId, userId);
     } catch (error) {
       await command.editReply({ content: `読み上げに失敗しました: ${errorMessage(error)}` });

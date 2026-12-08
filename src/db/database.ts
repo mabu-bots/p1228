@@ -18,6 +18,7 @@ import * as shop from "./shop.js";
 import * as readaloud from "./readaloud.js";
 import * as infra from "./infra.js";
 import * as siteNotify from "./site-notify.js";
+import * as publicEdition from "./public-edition.js";
 
 // ------------------------------------------
 // 接続
@@ -167,6 +168,17 @@ export class Store {
   getSiteNotifyCursor = (kind: string) => siteNotify.getSiteNotifyCursor(this.ctx, kind);
   setSiteNotifyCursor = (kind: string, lastId: number) =>
     siteNotify.setSiteNotifyCursor(this.ctx, kind, lastId);
+
+  // ---- 公開版エディション（public-edition） ----
+  addAbuseScore = (guildId: string, userId: string, points: number) =>
+    publicEdition.addAbuseScore(this.ctx, guildId, userId, points);
+  getAbuseScore = (guildId: string, userId: string) =>
+    publicEdition.getAbuseScore(this.ctx, guildId, userId);
+  getGuildAbuseTotal = (guildId: string) => publicEdition.getGuildAbuseTotal(this.ctx, guildId);
+  addPremiumUsage = (guildId: string, day: string, kind: string, amount: number) =>
+    publicEdition.addPremiumUsage(this.ctx, guildId, day, kind, amount);
+  getPremiumUsage = (guildId: string, day: string, kind: string) =>
+    publicEdition.getPremiumUsage(this.ctx, guildId, day, kind);
 
   // ---- 読み上げ・辞書・監査（readaloud） ----
   getReadAloudSettings = (scope: string, scopeId: string) =>

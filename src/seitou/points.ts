@@ -133,7 +133,7 @@ export async function handlePointsCommand(
       }
     }
   }
-  await replyEphemeral(interaction, message);
+  await replyEphemeral(interaction, message, { fingerprint: true });
   return true;
 }
 

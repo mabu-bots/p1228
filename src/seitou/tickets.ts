@@ -371,7 +371,7 @@ export async function handleTicketCommand(
       message = `専用VC <#${created.id}> を作成しました。指定した相手はこのVCに接続できません（相手へ通知はされません）。`;
     }
   }
-  await replyEphemeral(interaction, message);
+  await replyEphemeral(interaction, message, { fingerprint: true });
   return true;
 }
 

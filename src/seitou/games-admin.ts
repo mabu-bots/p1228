@@ -75,7 +75,7 @@ export async function handleGameAdminCommand(
     } catch (error) {
       const message = expectedGameErrorMessage(error);
       if (message === undefined) throw error;
-      await replyEphemeral(interaction, message);
+      await replyEphemeral(interaction, message, { fingerprint: true });
     }
     return true;
   }
@@ -89,7 +89,9 @@ export async function handleGameAdminCommand(
       limit: 20,
     });
     if (entries.length === 0) {
-      await replyEphemeral(interaction, "🔎 該当するゲーム履歴はありません。");
+      await replyEphemeral(interaction, "🔎 該当するゲーム履歴はありません。", {
+        fingerprint: true,
+      });
       return true;
     }
     const lines = entries.map((entry) => {

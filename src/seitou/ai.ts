@@ -10,6 +10,7 @@ import { MessageFlags, type ChatInputCommandInteraction } from "discord.js";
 import { logger } from "../logger.js";
 import type { SeitouDeps } from "./deps.js";
 import { errorMessage, truncateToCodePoints } from "./shared.js";
+import { applyFingerprint } from "./reply.js";
 
 export const AI_SYSTEM_PROMPT =
   "あなたはDiscordボット『星燈』に組み込まれたAIアシスタントです。日本語で簡潔に答えてください。";
@@ -104,7 +105,9 @@ export async function handleAiCommand(
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const answer = await chatWithAi(deps.llamaBaseUrl, prompt);
-    await interaction.editReply({ content: truncateToCodePoints(answer, 2000) });
+    await interaction.editReply({
+      content: truncateToCodePoints(applyFingerprint(answer, interaction.guildId), 2000),
+    });
   } catch (error) {
     if (error instanceof AiBusyError) {
       await interaction.editReply({

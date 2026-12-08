@@ -43,6 +43,9 @@ export async function startBackstageBot(config: Config): Promise<Client> {
     state: new SeitouState(),
     client,
     llamaBaseUrl: config.llamaBaseUrl,
+    edition: config.edition,
+    premiumGuildIds: config.premiumGuildIds,
+    opsWebhookUrl: config.opsWebhookUrl,
   };
   registerBackstageEvents(deps);
 

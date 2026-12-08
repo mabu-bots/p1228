@@ -91,7 +91,7 @@ export async function handleVcAutoCommand(
       : "なし";
     message = `**ロビー登録**\n${lobbyText}\n**生成中の一時VC**\n${tempText}`;
   }
-  await replyEphemeral(interaction, message);
+  await replyEphemeral(interaction, message, { fingerprint: true });
   return true;
 }
 

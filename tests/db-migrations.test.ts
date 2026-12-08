@@ -34,8 +34,10 @@ function tableNames(db: Database.Database): string[] {
   return rows.map((row) => row.name);
 }
 
-// DESIGN §3.3 の25テーブル＋サイト通知カーソル＋schema_migrations
+// DESIGN §3.3 の25テーブル＋サイト通知カーソル＋公開版2テーブル
+// ＋schema_migrations
 const EXPECTED_TABLES = [
+  "abuse_scores",
   "audio_engine_settings",
   "audit_logs",
   "bots",
@@ -53,6 +55,7 @@ const EXPECTED_TABLES = [
   "omikuji_draws",
   "point_accounts",
   "point_ledger",
+  "premium_usage",
   "read_aloud_settings",
   "schema_migrations",
   "shop_items",
@@ -76,8 +79,9 @@ test("埋め込み SQL は同梱の .sql ファイルと完全一致する", () 
     "003_shop_role_fulfillment.sql",
     "004_backfill_legacy_shop_fulfillment.sql",
     "005_site_notify.sql",
+    "006_public_edition.sql",
   ];
-  assert.equal(MIGRATIONS.length, 5);
+  assert.equal(MIGRATIONS.length, 6);
   MIGRATIONS.forEach((migration, index) => {
     // テストは dist/tests から動くため、ソースツリー側の原典を読む
     const onDisk = readFileSync(
@@ -93,7 +97,7 @@ test("埋め込み SQL は同梱の .sql ファイルと完全一致する", () 
 // 空 DB への適用
 // ------------------------------------------
 
-test("空 DB に 001〜005 が適用され、26テーブル＋記録が揃う", () => {
+test("空 DB に 001〜006 が適用され、28テーブル＋記録が揃う", () => {
   const { dir, path } = tempDbPath();
   try {
     const store = openDatabase({ path, hooks: { clock: () => T1 } });
@@ -102,7 +106,7 @@ test("空 DB に 001〜005 が適用され、26テーブル＋記録が揃う", 
     const applied = store.appliedMigrations();
     assert.deepEqual(
       applied.map((row) => row.version),
-      [1, 2, 3, 4, 5],
+      [1, 2, 3, 4, 5, 6],
     );
     assert.ok(applied.every((row) => row.applied_at === "2026-11-28T12:00:00.000000000Z"));
     // 003 の列が user_inventory にある
@@ -154,7 +158,7 @@ test("記録済み DB を開き直しても migration は再適用されない",
 // 旧形式 DB（001 / 002 のみ）のアップグレード
 // ------------------------------------------
 
-test("001 / 002 のみ適用済みの旧 DB は 003〜005 で引き上げられる", () => {
+test("001 / 002 のみ適用済みの旧 DB は 003〜006 で引き上げられる", () => {
   const { dir, path } = tempDbPath();
   try {
     // 旧形式のフィクスチャを手で組む: 001 / 002 を適用して記録し、
@@ -180,7 +184,7 @@ test("001 / 002 のみ適用済みの旧 DB は 003〜005 で引き上げられ�
     const store = openDatabase({ path, hooks: { clock: () => T1 } });
     assert.deepEqual(
       store.appliedMigrations().map((row) => row.version),
-      [1, 2, 3, 4, 5],
+      [1, 2, 3, 4, 5, 6],
     );
     const inventory = store.getInventoryItem("g1", "u1", "legacy-item");
     assert.equal(inventory?.role_status, "fulfilled");

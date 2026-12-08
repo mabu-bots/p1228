@@ -62,7 +62,14 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
         },
       })
     : null;
-  const service = new ReadAloudVoiceService({ botId, store, synthesizer, transcriber });
+  const service = new ReadAloudVoiceService({
+    botId,
+    store,
+    synthesizer,
+    transcriber,
+    edition: config.edition,
+    premiumGuildIds: config.premiumGuildIds,
+  });
   registerReadAloudEvents({ botId, client, service });
 
   // プレゼンス・サイクル（DESIGN §3.2。星燈と同じ共有モジュール）

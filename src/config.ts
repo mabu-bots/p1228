@@ -7,6 +7,13 @@
 // トークン未設定は例外にせず null として返し、起動側で
 // 「未設定のまま正常終了」できるようにする（土台フェーズの方針）。
 
+import {
+  editionFromEnv,
+  opsWebhookUrlFromEnv,
+  premiumGuildIdsFromEnv,
+  type Edition,
+} from "./edition.js";
+
 // ------------------------------------------
 // Bot の定義
 // ------------------------------------------
@@ -69,6 +76,12 @@ export interface Config {
   sttBaseUrl: string | null;
   // 文字起こしの言語（whisper の language 指定）
   sttLanguage: string;
+  // エディション（private=現行の非公開運用 / public=公開版）
+  edition: Edition;
+  // 高コスト機能の許可ギルド ID 一覧（公開版用）
+  premiumGuildIds: string[];
+  // 運営通報用 Webhook URL（公開版用。未設定なら null）
+  opsWebhookUrl: string | null;
 }
 
 // ------------------------------------------
@@ -161,6 +174,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       return raw === null ? null : stripTrailingSlash(raw);
     })(),
     sttLanguage: withDefault(env, "P1228_STT_LANGUAGE", "ja"),
+    edition: editionFromEnv(env),
+    premiumGuildIds: premiumGuildIdsFromEnv(env),
+    opsWebhookUrl: opsWebhookUrlFromEnv(env),
   };
 }
 

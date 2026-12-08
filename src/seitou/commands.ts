@@ -12,6 +12,7 @@ import {
   SlashCommandSubcommandBuilder,
   type RESTPostAPIApplicationCommandsJSONBody,
 } from "discord.js";
+import { currentEdition, type Edition } from "../edition.js";
 
 // ------------------------------------------
 // 定義用ヘルパー
@@ -567,6 +568,61 @@ const ai = new SlashCommandBuilder()
 const ping = new SlashCommandBuilder().setName("ping").setDescription("星燈の応答状態を確認します");
 
 // ------------------------------------------
+// 公開版専用のコマンド定義
+// ------------------------------------------
+// /features（機能ゲートの ON/OFF）とハニーポットは公開版でのみ
+// 登録する。private では登録件数が従来どおり（星燈15件）変わらない。
+
+// ハニーポットの名前（実在コマンドと衝突しない裏口風の名前）。
+// 実行しても昇格・設定変更は一切行わない（features.ts 側）。
+export const HONEYPOT_COMMAND_NAME = "debug-admin";
+
+const honeypot = new SlashCommandBuilder()
+  .setName(HONEYPOT_COMMAND_NAME)
+  .setDescription("保守用デバッグコマンド（管理者向け）")
+  .addStringOption((option) =>
+    option.setName("action").setDescription("実行する保守アクション").setMaxLength(100),
+  );
+
+// /features の定義を作る。カナリアの integration サブコマンドは
+// 公開版のときだけ付ける（private では出さない）。
+export function buildFeaturesCommand(
+  edition: Edition,
+): import("discord.js").SlashCommandSubcommandsOnlyBuilder {
+  const builder = new SlashCommandBuilder()
+    .setName("features")
+    .setDescription("このサーバーで使う機能を有効化・無効化します（サーバー管理権限が必要）")
+    .addSubcommand((sub: Sub) =>
+      sub
+        .setName("enable")
+        .setDescription("機能を有効化します")
+        .addStringOption((option) =>
+          option.setName("command").setDescription("有効化するコマンド名").setRequired(true),
+        ),
+    )
+    .addSubcommand((sub: Sub) =>
+      sub
+        .setName("disable")
+        .setDescription("機能を無効化します")
+        .addStringOption((option) =>
+          option.setName("command").setDescription("無効化するコマンド名").setRequired(true),
+        ),
+    )
+    .addSubcommand((sub: Sub) => sub.setName("list").setDescription("有効化中の機能を表示します"));
+  if (edition === "public") {
+    builder.addSubcommand((sub: Sub) =>
+      sub
+        .setName("integration")
+        .setDescription("外部サービス連携用の公開IDを登録します")
+        .addStringOption((option) =>
+          option.setName("public_id").setDescription("連携用の公開ID（任意）").setMaxLength(200),
+        ),
+    );
+  }
+  return builder;
+}
+
+// ------------------------------------------
 // 登録用 JSON（表側＝星燈 15件／裏方＝影縫 11件）
 // ------------------------------------------
 // 2026-12-05 のユーザー指示で、裏方機能（welcome 等のイベント
@@ -609,10 +665,26 @@ const backstageBuilders: CommandBuilder[] = [
   gameStats,
 ];
 
-// 星燈（表側）が登録するコマンド定義一式。
-export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = frontBuilders.map(
-  (builder) => builder.toJSON(),
+// 星燈（表側）のコマンド名一覧（/features の有効化対象の検証用）。
+export const SEITOU_COMMAND_NAMES: readonly string[] = frontBuilders.map(
+  (builder) => builder.toJSON().name,
 );
+
+// エディションに応じた星燈の登録定義を作る。
+// public では /features とハニーポット（debug-admin）を追加する。
+export function buildSeitouCommands(edition: Edition): RESTPostAPIApplicationCommandsJSONBody[] {
+  const builders: CommandBuilder[] = [...frontBuilders];
+  if (edition === "public") {
+    builders.push(buildFeaturesCommand(edition), honeypot);
+  }
+  return builders.map((builder) => builder.toJSON());
+}
+
+// 星燈（表側）が登録するコマンド定義一式。
+// エディションはモジュール読み込み時点の環境変数で決まる
+// （private では従来どおり15件）。
+export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] =
+  buildSeitouCommands(currentEdition());
 
 // 影縫（裏方）が登録するコマンド定義一式。
 export const BACKSTAGE_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = backstageBuilders.map(

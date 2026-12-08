@@ -14,7 +14,7 @@ import { PresenceCycle } from "../presence.js";
 import { StarSettings } from "../seitou/settings.js";
 import { SeitouState } from "../seitou/state.js";
 import { registerSeitouEvents } from "../seitou/events.js";
-import { SEITOU_COMMANDS } from "../seitou/commands.js";
+import { buildSeitouCommands } from "../seitou/commands.js";
 import type { SeitouDeps } from "../seitou/deps.js";
 import { errorMessage } from "../seitou/shared.js";
 
@@ -36,6 +36,9 @@ export async function startGeneralBot(config: Config): Promise<Client> {
     state: new SeitouState(),
     client,
     llamaBaseUrl: config.llamaBaseUrl,
+    edition: config.edition,
+    premiumGuildIds: config.premiumGuildIds,
+    opsWebhookUrl: config.opsWebhookUrl,
   };
   registerSeitouEvents(deps);
 
@@ -64,14 +67,17 @@ export async function startGeneralBot(config: Config): Promise<Client> {
     logger.info("bot_ready", { bot_id: "general", user: readyClient.user.tag });
     // コマンド定義をまとめて登録する（内容が同じなら Discord 側で
     // 実質 no-op。再登録は定義変更時の反映も兼ねる）。
+    // 登録定義はエディションで決まる（public では /features と
+    // ハニーポットが加わり17件、private では従来どおり15件）。
+    const commands = buildSeitouCommands(config.edition);
     void (async () => {
       try {
         await readyClient.rest.put(Routes.applicationCommands(readyClient.application.id), {
-          body: SEITOU_COMMANDS,
+          body: commands,
         });
         logger.info("application_commands_synced", {
           bot_id: "general",
-          count: SEITOU_COMMANDS.length,
+          count: commands.length,
         });
       } catch (error) {
         logger.error("command_registration_failed", {

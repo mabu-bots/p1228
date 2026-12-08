@@ -35,4 +35,8 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 5,
     sql: "-- ===== サイト通知のカーソル =====\n-- 月結（公式サイト連携）が通知済みの最新 ID を種別ごとに保持する。\n-- 行が無い種別は「未初期化」で、初回ポーリング時に既存分を通知せず\n-- 最新位置へ合わせる（過去分の通知スパム防止）。\nCREATE TABLE IF NOT EXISTS site_notify_cursors (\n    kind TEXT PRIMARY KEY,\n    last_id INTEGER NOT NULL DEFAULT 0,\n    updated_at TEXT NOT NULL\n);\n",
   },
+  {
+    version: 6,
+    sql: "-- ===== 公開版エディションの濫用対策 =====\n-- abuse_scores: ギルド＋ユーザーごとの濫用スコア（公開版のみ使用）。\n-- ギルドの段階はギルド内の合計スコアから決める。\nCREATE TABLE IF NOT EXISTS abuse_scores (\n    guild_id TEXT NOT NULL,\n    user_id TEXT NOT NULL,\n    score INTEGER NOT NULL DEFAULT 0,\n    updated_at TEXT NOT NULL,\n    PRIMARY KEY (guild_id, user_id)\n);\n\n-- premium_usage: 高コスト機能の日次使用量（公開版のみ使用）。\n-- day は JST の YYYY-MM-DD、kind は ai / readaloud、amount は\n-- ai が回数・readaloud が文字数。\nCREATE TABLE IF NOT EXISTS premium_usage (\n    guild_id TEXT NOT NULL,\n    day TEXT NOT NULL,\n    kind TEXT NOT NULL,\n    amount INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (guild_id, day, kind)\n);\n",
+  },
 ];

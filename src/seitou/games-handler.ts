@@ -302,7 +302,9 @@ export async function handleGameCommand(
   // ranking
   const ranking = deps.store.getGameRanking(guildId, 10);
   if (ranking.length === 0) {
-    await replyEphemeral(interaction, "📊 まだランキングデータがありません。");
+    await replyEphemeral(interaction, "📊 まだランキングデータがありません。", {
+      fingerprint: true,
+    });
     return true;
   }
   const medals = ["🥇", "🥈", "🥉"];
