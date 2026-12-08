@@ -69,7 +69,7 @@ export async function startGeneralBot(config: Config): Promise<Client> {
     logger.info("bot_ready", { bot_id: "general", user: readyClient.user.tag });
     // コマンド定義をまとめて登録する（内容が同じなら Discord 側で
     // 実質 no-op。再登録は定義変更時の反映も兼ねる）。
-    // グローバル登録は従来の15件＋ /owner の16件。/features と
+    // グローバル登録は表側16件＋ /owner の17件。/features と
     // ハニーポットは未信頼ギルドにだけギルドコマンドとして
     // 登録する（events.ts の GuildCreate 処理）。
     const commands = buildSeitouCommands();

@@ -10,6 +10,7 @@ import {
   ChannelType,
   DiscordAPIError,
   type Client,
+  type EmbedBuilder,
   type ForumChannel,
   type Guild,
   type Message,
@@ -71,6 +72,17 @@ export async function sendChannelMessage(
     ...(options.components ? { components: options.components as never[] } : {}),
     ...(options.suppressMentions ? { allowedMentions: { parse: [] } } : {}),
   });
+}
+
+// テキストチャンネルへ Embed を送る。メンションは全て抑制する
+// （Embed 内の <@ID> 記法は表示用で、通知は発火させない）。
+export async function sendChannelEmbed(
+  client: Client,
+  channelId: string,
+  embed: EmbedBuilder,
+): Promise<Message> {
+  const channel = await fetchTextChannel(client, channelId);
+  return channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
 }
 
 // メッセージを削除する。

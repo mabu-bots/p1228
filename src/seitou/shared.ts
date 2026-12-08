@@ -36,6 +36,10 @@ export function isAdminCommand(commandName: string, subcommandName: string): boo
     return false;
   if (commandName === "shop" && subcommandName === "list") return false;
   if (commandName === "ticket" && subcommandName === "close") return false;
+  // 招待リンクは create / stats / ranking が一般利用者可
+  // （recent / panel は管理コマンドのまま）。
+  if (commandName === "invite" && ["create", "stats", "ranking"].includes(subcommandName))
+    return false;
   return true;
 }
 

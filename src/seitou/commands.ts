@@ -20,7 +20,7 @@ import {
 type Sub = SlashCommandSubcommandBuilder;
 
 // ------------------------------------------
-// コマンド定義（星燈固有 17件）
+// コマンド定義（星燈固有）
 // ------------------------------------------
 
 const welcome = new SlashCommandBuilder()
@@ -140,6 +140,9 @@ const logEventChoices = [
   { name: "VCチャンネル別", value: "voice_channel" },
   { name: "スレッド作成（全体）", value: "thread" },
   { name: "スレッド作成（カテゴリー別）", value: "thread_category" },
+  { name: "招待参加", value: "invite_join" },
+  { name: "招待退出", value: "invite_leave" },
+  { name: "招待リンク作成", value: "invite_create" },
 ] as const;
 
 const logs = new SlashCommandBuilder()
@@ -564,6 +567,54 @@ const ai = new SlashCommandBuilder()
     option.setName("prompt").setDescription("質問・お題").setRequired(true).setMaxLength(500),
   );
 
+// 招待リンク（invite-tracker-bot 移植分）。通知先の設定は /invite log
+// ではなく影縫の /logs 種別（invite_join / invite_leave /
+// invite_create）へ統合したため、log / logoff は定義しない。
+const invite = new SlashCommandBuilder()
+  .setName("invite")
+  .setDescription("招待リンクの生成と、招待の記録・実績を確認します")
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("create")
+      .setDescription("自分の招待リンクパネルを開きます（作成・作り直しはボタンで行います）")
+      .addChannelOption((option) =>
+        option
+          .setName("channel")
+          .setDescription("招待先チャンネル（省略時はこのチャンネル）")
+          .addChannelTypes(
+            ChannelType.GuildText,
+            ChannelType.GuildAnnouncement,
+            ChannelType.GuildVoice,
+            ChannelType.GuildStageVoice,
+          ),
+      ),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("stats")
+      .setDescription("招待の実績を表示します")
+      .addUserOption((option) =>
+        option.setName("user").setDescription("対象メンバー（省略時は自分）"),
+      ),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub.setName("ranking").setDescription("招待ランキング（上位10人）を表示します"),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub.setName("recent").setDescription("最近の参加記録を表示します（サーバー管理権限が必要）"),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("panel")
+      .setDescription("招待リンク発行パネルをチャンネルに設置します（サーバー管理権限が必要）")
+      .addChannelOption((option) =>
+        option
+          .setName("channel")
+          .setDescription("設置先チャンネル（省略時はこのチャンネル）")
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+      ),
+  );
+
 const ping = new SlashCommandBuilder().setName("ping").setDescription("星燈の応答状態を確認します");
 
 // ------------------------------------------
@@ -693,7 +744,7 @@ const owner = new SlashCommandBuilder()
   );
 
 // ------------------------------------------
-// 登録用 JSON（表側＝星燈 15件／裏方＝影縫 11件）
+// 登録用 JSON（表側＝星燈 16件／裏方＝影縫 11件）
 // ------------------------------------------
 // 2026-12-05 のユーザー指示で、裏方機能（welcome 等のイベント
 // 自動処理）の設定コマンドは裏方 Bot「影縫」へ移植した。星燈には
@@ -719,6 +770,7 @@ const frontBuilders: CommandBuilder[] = [
   profile,
   ranking,
   ai,
+  invite,
 ];
 
 const backstageBuilders: CommandBuilder[] = [
@@ -740,7 +792,7 @@ export const SEITOU_COMMAND_NAMES: readonly string[] = frontBuilders.map(
   (builder) => builder.toJSON().name,
 );
 
-// 星燈のグローバル登録定義を作る（従来の15件＋ /owner）。
+// 星燈のグローバル登録定義を作る（表側16件＋ /owner）。
 // /features とハニーポットはここには含めない。
 export function buildSeitouCommands(): RESTPostAPIApplicationCommandsJSONBody[] {
   return [...frontBuilders, owner].map((builder) => builder.toJSON());
@@ -755,7 +807,7 @@ export function buildUntrustedGuildCommands(): RESTPostAPIApplicationCommandsJSO
 // 未信頼ギルド専用コマンドの名前一覧。
 export const UNTRUSTED_GUILD_COMMAND_NAMES: readonly string[] = ["features", HONEYPOT_COMMAND_NAME];
 
-// 星燈（表側）がグローバル登録するコマンド定義一式（16件）。
+// 星燈（表側）がグローバル登録するコマンド定義一式（17件）。
 export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = buildSeitouCommands();
 
 // 影縫（裏方）が登録するコマンド定義一式。

@@ -475,9 +475,9 @@ test("recordAbuse: イベントごとに通報し、段階4でも退出しない
 // コマンド登録
 // ------------------------------------------
 
-test("commands: グローバルは従来15件＋owner、未信頼専用はギルドコマンド2件", () => {
+test("commands: グローバルは表側16件＋owner、未信頼専用はギルドコマンド2件", () => {
   const global = buildSeitouCommands();
-  assert.equal(global.length, 16);
+  assert.equal(global.length, 17);
   assert.deepEqual(
     global.map((command) => command.name),
     [
@@ -496,10 +496,11 @@ test("commands: グローバルは従来15件＋owner、未信頼専用はギル
       "profile",
       "ranking",
       "ai",
+      "invite",
       "owner",
     ],
   );
-  assert.equal(SEITOU_COMMANDS.length, 16);
+  assert.equal(SEITOU_COMMANDS.length, 17);
 
   const untrusted = buildUntrustedGuildCommands();
   assert.deepEqual(

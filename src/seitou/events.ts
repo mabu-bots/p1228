@@ -39,6 +39,8 @@ import { stageForScore } from "./abuse.js";
 import { syncGuildTrustCommands } from "./owner.js";
 import { handleRolePanelButton } from "./admin.js";
 import { handleTicketButton } from "./tickets.js";
+import { handleInviteButton, handleInvitePanelButton } from "./invite-handler.js";
+import { InviteTracker } from "./invite-tracker.js";
 import { handleGameButton } from "./games-handler.js";
 import { SeitouState } from "./state.js";
 
@@ -79,6 +81,8 @@ async function handleInteraction(
     if (dispatch === dispatchBackstageCommand) return;
     if (await handleGameButton(deps, interaction)) return;
     if (await handleTicketButton(deps, interaction)) return;
+    if (await handleInvitePanelButton(deps, interaction)) return;
+    if (await handleInviteButton(deps, interaction)) return;
     if (interaction.customId.startsWith("star-role:")) {
       await handleRolePanelButton(deps, interaction);
       return;
@@ -568,6 +572,9 @@ export function registerSeitouEvents(deps: SeitouDeps): void {
 // 加えて、裏方機能の設定コマンド（移植分）も受ける。
 export function registerBackstageEvents(deps: SeitouDeps): void {
   const { client, state } = deps;
+  // 招待リンクの追跡エンジン（参加検知と追跡は、特権 intent
+  // GuildMembers を持つ影縫の担当）。
+  const inviteTracker = new InviteTracker(deps);
 
   // 裏方へ移植した設定コマンドを受ける（2026-12-05 の移植）。
   client.on(Events.InteractionCreate, (interaction) => {
@@ -578,6 +585,11 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
 
   client.on(Events.GuildCreate, (guild) => {
     guard("GUILD_CREATE", () => handleGuildCreate(deps, guild));
+  });
+  // 招待スナップショットの初期化は既存の GuildCreate 処理と分けて
+  // 包み、トラッカー側の失敗が既存処理へ影響しないようにする。
+  client.on(Events.GuildCreate, (guild) => {
+    guard("INVITE_SYNC", () => inviteTracker.syncGuild(guild));
   });
   client.on(Events.GuildDelete, (guild) => {
     state.clearGuild(guild.id);
@@ -612,8 +624,22 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
   client.on(Events.GuildMemberAdd, (member) => {
     guard("GUILD_MEMBER_ADD", () => handleMemberAdd(deps, member));
   });
+  client.on(Events.GuildMemberAdd, (member) => {
+    guard("INVITE_MEMBER_ADD", () => inviteTracker.handleMemberAdd(member));
+  });
   client.on(Events.GuildMemberRemove, (member) => {
     guard("GUILD_MEMBER_REMOVE", () => handleMemberRemove(deps, member));
+  });
+  client.on(Events.GuildMemberRemove, (member) => {
+    guard("INVITE_MEMBER_REMOVE", () => inviteTracker.handleMemberRemove(member));
+  });
+  client.on(Events.InviteCreate, (invite) => {
+    guard("INVITE_CREATE", () => inviteTracker.handleInviteCreate(invite));
+  });
+  client.on(Events.InviteDelete, (invite) => {
+    guard("INVITE_DELETE", async () => {
+      inviteTracker.handleInviteDelete(invite);
+    });
   });
   client.on(Events.GuildMemberUpdate, (_oldMember, newMember) => {
     guard("GUILD_MEMBER_UPDATE", () => handleMemberUpdate(deps, newMember));

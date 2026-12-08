@@ -20,6 +20,7 @@ import { handleAdminCommand } from "./admin.js";
 import { handlePointsCommand } from "./points.js";
 import { handleVcAutoCommand } from "./vc-auto.js";
 import { handleTicketCommand } from "./tickets.js";
+import { handleInviteCommand } from "./invite-handler.js";
 import { handleAiCommand } from "./ai.js";
 import { GAME_COMMAND_NAMES, handleGameCommand } from "./games-handler.js";
 import { GAME_ADMIN_COMMAND_NAMES, handleGameAdminCommand } from "./games-admin.js";
@@ -208,6 +209,7 @@ export async function dispatchCommand(
   if (await handlePointsCommand(deps, interaction)) return;
   if (await handleVcAutoCommand(deps, interaction)) return;
   if (await handleTicketCommand(deps, interaction)) return;
+  if (await handleInviteCommand(deps, interaction)) return;
   if (await handleGameCommand(deps, interaction)) return;
   if (await handleAiCommand(deps, interaction)) return;
 

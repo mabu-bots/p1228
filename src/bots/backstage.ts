@@ -36,6 +36,9 @@ export async function startBackstageBot(config: Config): Promise<Client> {
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.MessageContent,
       GatewayIntentBits.GuildVoiceStates,
+      // 招待リンク追跡用: InviteCreate / InviteDelete イベントと
+      // 招待一覧の取得に必要（招待の参加検知は影縫の担当）。
+      GatewayIntentBits.GuildInvites,
     ],
   });
   const deps: SeitouDeps = {

@@ -34,7 +34,7 @@ function subcommands(command: CommandShape): OptionShape[] {
   return (command.options ?? []).filter((option) => option.type === 1);
 }
 
-test("星燈（表側）は16件（従来15件＋owner）で、名前と順序が定義と一致する", () => {
+test("星燈（表側）は17件（表側16件＋owner）で、名前と順序が定義と一致する", () => {
   assert.deepEqual(
     frontCommands.map((command) => command.name),
     [
@@ -53,6 +53,7 @@ test("星燈（表側）は16件（従来15件＋owner）で、名前と順序�
       "profile",
       "ranking",
       "ai",
+      "invite",
       "owner",
     ],
   );
@@ -77,9 +78,9 @@ test("影縫（裏方）は11件で、名前と順序が定義と一致する", 
   );
 });
 
-test("サブコマンドは合計31件（表側15件＋裏方16件）", () => {
+test("サブコマンドは合計36件（表側20件＋裏方16件）", () => {
   const total = commands.reduce((sum, command) => sum + subcommands(command).length, 0);
-  assert.equal(total, 31);
+  assert.equal(total, 36);
   assert.deepEqual(
     Object.fromEntries(
       commands.map((command) => [command.name, subcommands(command).map((sub) => sub.name)]),
@@ -111,6 +112,7 @@ test("サブコマンドは合計31件（表側15件＋裏方16件）", () => {
       ticket: ["panel", "close"],
       tsukigakure: ["panel", "room", "vc"],
       ai: [],
+      invite: ["create", "stats", "ranking", "recent", "panel"],
       owner: [
         "trust-add",
         "trust-remove",
@@ -135,16 +137,39 @@ test("welcome set: チャンネル（テキストのみ）と本文（最大1,00
   assert.equal(message.max_length, 1000);
 });
 
-test("logs: 種別の選択肢は15件で set / disable 共通", () => {
+test("logs: 種別の選択肢は18件で set / disable 共通", () => {
   for (const subName of ["set", "disable"]) {
     const sub = subcommands(byName.get("logs")!).find((item) => item.name === subName)!;
     const event = sub.options!.find((option) => option.name === "event")!;
-    assert.equal(event.choices!.length, 15);
+    assert.equal(event.choices!.length, 18);
     assert.equal(event.choices![0]!.value, "message_edit");
     assert.equal(event.choices![12]!.value, "voice_channel");
     assert.equal(event.choices![13]!.value, "thread");
     assert.equal(event.choices![14]!.value, "thread_category");
+    assert.equal(event.choices![15]!.value, "invite_join");
+    assert.equal(event.choices![16]!.value, "invite_leave");
+    assert.equal(event.choices![17]!.value, "invite_create");
   }
+});
+
+test("invite: サブコマンド構成とチャンネル種別が移植元どおり", () => {
+  const invite = byName.get("invite")!;
+  assert.deepEqual(
+    subcommands(invite).map((sub) => sub.name),
+    ["create", "stats", "ranking", "recent", "panel"],
+  );
+  const create = subcommands(invite).find((sub) => sub.name === "create")!;
+  const createChannel = create.options!.find((option) => option.name === "channel")!;
+  assert.equal(createChannel.required, false);
+  // テキスト / お知らせ / ボイス / ステージ
+  assert.deepEqual(createChannel.channel_types, [0, 5, 2, 13]);
+  const panel = subcommands(invite).find((sub) => sub.name === "panel")!;
+  const panelChannel = panel.options!.find((option) => option.name === "channel")!;
+  assert.equal(panelChannel.required, false);
+  assert.deepEqual(panelChannel.channel_types, [0, 5]);
+  const stats = subcommands(invite).find((sub) => sub.name === "stats")!;
+  const user = stats.options!.find((option) => option.name === "user")!;
+  assert.equal(user.required, false);
 });
 
 test("role-panel create: ロールは role1 のみ必須、ラベルは最大80字", () => {
