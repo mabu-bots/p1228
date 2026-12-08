@@ -1,0 +1,38 @@
+# ===== 公開版 星燈サービス（案、未配置・未起動） =====
+# 公開版エディション（P1228_EDITION=public）専用のユニット案。
+# 現行本番（private）の p1228-general.service とは別アプリ・別 DB・
+# 別 OS ユーザー・別配置先で運用する想定であり、既存ユニットを
+# 置き換えるものではない。
+#
+# 注意: 台1（yanagi）はメモリ逼迫のため、公開版の実プロセスは
+# 台1では起動しない。ホスト選定は未決定（DESIGN.md §8.7）。
+# このファイルは配置準備として用意した案であり、配置・有効化は
+# 公開の決定後にホスト側で別途行う。
+# 配置先想定: /etc/systemd/system/p1228-public-general.service
+# env 配置先想定: /etc/p1228-public/general.env
+#   （deploy/env/public-general.env.example を元に作成、mode 600）
+
+[Unit]
+Description=p1228 public edition general (public, TypeScript)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=p1228-public-general
+Group=p1228-public
+WorkingDirectory=/opt/p1228-public
+EnvironmentFile=/etc/p1228-public/general.env
+ExecStart=/usr/bin/node /opt/p1228-public/dist/src/index.js general
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+UMask=0007
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/p1228-public/database
+
+[Install]
+WantedBy=multi-user.target

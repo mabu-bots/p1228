@@ -1,0 +1,38 @@
+# ===== 公開版 読み上げサービス（案、未配置・未起動） =====
+# 公開版で読み上げを提供する場合のユニット案。公開版の読み上げは
+# 既定で無効であり、P1228_PUBLIC_PREMIUM_GUILDS の許可ギルドだけが
+# 日次クォータ（5,000文字/日）の範囲で使える（DESIGN.md §8.5）。
+# 読み上げを出さない公開形態ではこのユニット自体が不要である。
+#
+# 注意: 台1（yanagi）はメモリ逼迫のため、公開版の実プロセスは
+# 台1では起動しない。ホスト選定は未決定（DESIGN.md §8.7）。
+# VOICEVOX ENGINE 互換 API の常駐先もホスト決定時にあわせて決める。
+# 配置先想定: /etc/systemd/system/p1228-public-read-aloud-a.service
+# env 配置先想定: /etc/p1228-public/read-aloud-a.env
+#   （deploy/env/public-read-aloud-a.env.example を元に作成、mode 600）
+
+[Unit]
+Description=p1228 public edition read_aloud_a (public, TypeScript)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=p1228-public-read-aloud-a
+Group=p1228-public
+WorkingDirectory=/opt/p1228-public
+EnvironmentFile=/etc/p1228-public/read-aloud-a.env
+ExecStart=/usr/bin/node /opt/p1228-public/dist/src/index.js read_aloud_a
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+UMask=0007
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/p1228-public/database /var/cache/p1228-public/audio
+
+[Install]
+WantedBy=multi-user.target

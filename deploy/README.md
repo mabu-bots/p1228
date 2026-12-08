@@ -186,6 +186,22 @@ Bot 単位で1体ずつ切り替える。旧構成は Gateway が3体の接続�
    捨てる判断をした場合は、切り替え時点の DB バックアップから復元
    する（`restore-sqlite.sh`）。
 
+## 公開版ユニット案（未配置・未起動）
+
+公開版エディション（DESIGN.md §8）用の配置準備として、次を用意
+してある。いずれも案であり、本番サーバーへは配置していない。
+
+| ファイル | 内容 |
+|---|---|
+| `deploy/systemd/p1228-public-general.service` | 公開版の星燈相当（別アプリ・別 DB・別 OS ユーザー・配置先 `/opt/p1228-public`） |
+| `deploy/systemd/p1228-public-read-aloud-a.service` | 公開版の読み上げ（読み上げを出す形態の場合のみ必要） |
+| `deploy/env/public-general.env.example` | 公開版星燈の env 雛形（`P1228_EDITION=public`、トークン空欄、別 DB パス、許可リストと OPS Webhook の項目入り） |
+| `deploy/env/public-read-aloud-a.env.example` | 公開版読み上げの env 雛形 |
+
+台1（yanagi）はメモリ逼迫のため、公開版の実プロセスは台1では
+起動しない。公開版のホスト選定は未決定であり、配置・有効化は
+公開の決定後にホスト側で別途行う。
+
 ## 注意
 
 - バックアップ／アーカイブの障害で Bot 本体を止めない（旧実装の
