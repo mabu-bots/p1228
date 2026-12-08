@@ -75,7 +75,10 @@ export async function handleGameAdminCommand(
     } catch (error) {
       const message = expectedGameErrorMessage(error);
       if (message === undefined) throw error;
-      await replyEphemeral(interaction, message, { fingerprint: true });
+      await replyEphemeral(interaction, message, {
+        fingerprint: true,
+        untrusted: !deps.store.isTrustedGuild(guildId),
+      });
     }
     return true;
   }
@@ -91,6 +94,7 @@ export async function handleGameAdminCommand(
     if (entries.length === 0) {
       await replyEphemeral(interaction, "🔎 該当するゲーム履歴はありません。", {
         fingerprint: true,
+        untrusted: !deps.store.isTrustedGuild(guildId),
       });
       return true;
     }

@@ -16,3 +16,9 @@ export { DEFAULT_READ_ALOUD_SETTINGS } from "./readaloud.js";
 export type { ShopItem, BuyResult } from "./shop.js";
 export type { DictionaryEntry } from "./readaloud.js";
 export type { GatewaySession, InboxEvent, ClaimedEvent, WorkerIdentity } from "./infra.js";
+export type {
+  TrustedGuildEntry,
+  BlockedGuildEntry,
+  AbuseScoreEntry,
+  GuildAbuseTotalEntry,
+} from "./trust-store.js";

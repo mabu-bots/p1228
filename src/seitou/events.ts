@@ -34,6 +34,9 @@ import { addGuildRole, sendChannelMessage } from "./discord-ops.js";
 import { cleanupStaleTemps, handleVcAutoVoice } from "./vc-auto.js";
 import { buildBulkDeleteLog, buildMessageDeleteLog, buildMessageEditLog } from "./message-cache.js";
 import { dispatchBackstageCommand, dispatchCommand } from "./dispatcher.js";
+import { notifyOps, snapshotFromGuild } from "./ops-notify.js";
+import { stageForScore } from "./abuse.js";
+import { syncGuildTrustCommands } from "./owner.js";
 import { handleRolePanelButton } from "./admin.js";
 import { handleTicketButton } from "./tickets.js";
 import { handleGameButton } from "./games-handler.js";
@@ -493,13 +496,70 @@ async function handleMessageDelete(
 // 購読の登録（表側 / 裏方）
 // ------------------------------------------
 
-// 表側（星燈）の購読: インタラクション（コマンドとボタン）だけ。
-// イベント自動処理は裏方へ分離した（DESIGN §7 の分割記録）。
+// 星燈がギルドへ追加されたときの処理（信頼モデル）。
+// ブラックリスト登録済みなら退出し、未信頼ギルドへの新規追加は
+// 判断材料として運営へレポートする。あわせて未信頼ギルド専用
+// コマンド（/features とハニーポット）の登録を信頼状態へ合わせる。
+// GuildCreate は起動時にも既存ギルド分が届くため、新規追加の
+// 判定は「DB に記録が無い」かつ「参加時刻が直近」の両方で行う。
+async function handleGeneralGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> {
+  const snapshot = snapshotFromGuild(guild);
+  if (deps.store.isBlockedGuild(guild.id)) {
+    await notifyOps({
+      webhookUrl: deps.opsWebhookUrl ?? null,
+      fetchFn: deps.fetchFn,
+      notification: {
+        ...snapshot,
+        kind: "blocked_guild",
+        totalScore: deps.store.getGuildAbuseTotal(guild.id),
+        stage: stageForScore(deps.store.getGuildAbuseTotal(guild.id)),
+        detail: "ブラックリスト登録済みのため退出します。",
+      },
+    });
+    try {
+      await guild.leave();
+    } catch (error) {
+      logger.warn("blocked_guild_leave_failed", {
+        guild_id: guild.id,
+        error: errorMessage(error),
+      });
+    }
+    return;
+  }
+
+  const existed = deps.store.getGuild(guild.id) !== null;
+  deps.store.upsertGuild({ guildId: guild.id, name: guild.name });
+  await syncGuildTrustCommands(deps, guild.id);
+
+  const joinedRecently =
+    guild.joinedTimestamp !== null && Date.now() - guild.joinedTimestamp < 10 * 60_000;
+  if (!existed && joinedRecently && !deps.store.isTrustedGuild(guild.id)) {
+    const total = deps.store.getGuildAbuseTotal(guild.id);
+    logger.info("untrusted_guild_joined", { guild_id: guild.id, guild_name: guild.name });
+    await notifyOps({
+      webhookUrl: deps.opsWebhookUrl ?? null,
+      fetchFn: deps.fetchFn,
+      notification: {
+        ...snapshot,
+        kind: "guild_joined",
+        totalScore: total,
+        stage: stageForScore(total),
+      },
+    });
+  }
+}
+
+// 表側（星燈）の購読: インタラクション（コマンドとボタン）と、
+// 信頼モデル用の GuildCreate。イベント自動処理は裏方へ分離した
+// （DESIGN §7 の分割記録）。
 export function registerSeitouEvents(deps: SeitouDeps): void {
   const { client } = deps;
 
   client.on(Events.InteractionCreate, (interaction) => {
     guard("INTERACTION_CREATE", () => handleInteraction(deps, interaction));
+  });
+  client.on(Events.GuildCreate, (guild) => {
+    guard("GUILD_CREATE", () => handleGeneralGuildCreate(deps, guild));
   });
 }
 

@@ -18,6 +18,9 @@ import { AudioCache, AudioSynthesizer, VoicevoxEngine } from "../readaloud/engin
 import { registerReadAloudEvents } from "../readaloud/events.js";
 import { ReadAloudVoiceService } from "../readaloud/service.js";
 import { VoiceTranscriber, WhisperSttEngine } from "../readaloud/transcribe.js";
+import { installBlockedGuildGuard } from "../trust-guard.js";
+import { notifyOps, snapshotFromGuild } from "../seitou/ops-notify.js";
+import { stageForScore } from "../seitou/abuse.js";
 
 // 読み上げ Bot の識別子（a / b のどちらか）。
 export type ReadAloudBotId = Extract<BotId, "read_aloud_a" | "read_aloud_b">;
@@ -67,10 +70,27 @@ export async function startReadAloudBot(config: Config, botId: ReadAloudBotId): 
     store,
     synthesizer,
     transcriber,
-    edition: config.edition,
     premiumGuildIds: config.premiumGuildIds,
+    onQuotaSpam: async (guildId, userId) => {
+      // 読み上げのクォータ超過後の連打は、ギルド情報を添えて
+      // 信頼判断レポートとして運営へ送る。
+      const guild = client.guilds.cache.get(guildId);
+      const total = store.getGuildAbuseTotal(guildId);
+      await notifyOps({
+        webhookUrl: config.opsWebhookUrl,
+        notification: {
+          ...(guild ? snapshotFromGuild(guild) : { guildId }),
+          kind: "quota_spam",
+          userId,
+          totalScore: total,
+          stage: stageForScore(total),
+          detail: "読み上げのクォータ超過後の呼び出しです。",
+        },
+      });
+    },
   });
   registerReadAloudEvents({ botId, client, service });
+  installBlockedGuildGuard({ client, store, botId });
 
   // プレゼンス・サイクル（DESIGN §3.2。星燈と同じ共有モジュール）
   const presence = new PresenceCycle({

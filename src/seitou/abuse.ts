@@ -1,10 +1,11 @@
 // ==========================================
 // 濫用スコアとタールピット（純粋ロジック）
 // ==========================================
-// 公開版の悪用対策の中心。イベント種別ごとの加算点、ギルド合計
-// スコアから決まる段階、タールピットの決定的な疑似乱数をここに
-// 集約する。永続化は DB 層（abuse_scores）、記録と段階遷移時の
-// 副作用（通報・退出）は abuse-service.ts が担う。
+// 未信頼ギルドの悪用検知の中心。イベント種別ごとの加算点、
+// ギルド合計スコアから決まる段階、タールピットの決定的な
+// 疑似乱数をここに集約する。永続化は DB 層（abuse_scores）、
+// 記録とレポート送信は abuse-service.ts が担う。処分（退出）は
+// オーナーが判断するため、ここでは自動退出を行わない。
 // 検知・記録・制限・遅延までで、反撃的な挙動は持たない。
 
 import { createHash } from "node:crypto";
@@ -37,10 +38,24 @@ export type AbuseEventKind = keyof typeof ABUSE_POINTS;
 
 // 段階の境界（ギルド内合計スコアの下限）。
 // 0=通常(<20), 1=注意(20-49, 無変化), 2=タールピット(50-99),
-// 3=機能全停止(100-199), 4=自動退出(>=200)
+// 3=機能全停止(100-199), 4=機能全停止＋緊急レポート(>=200)
 export const ABUSE_STAGE_THRESHOLDS: readonly number[] = [0, 20, 50, 100, 200];
 
 export type AbuseStage = 0 | 1 | 2 | 3 | 4;
+
+// 段階の表示名（レポートとオーナー用コマンドで使う）。
+export const ABUSE_STAGE_LABELS: readonly string[] = [
+  "通常",
+  "注意",
+  "タールピット",
+  "機能全停止",
+  "機能全停止（緊急）",
+];
+
+// 段階の表示名を返す。
+export function stageLabel(stage: AbuseStage): string {
+  return ABUSE_STAGE_LABELS[stage] ?? `段階${stage}`;
+}
 
 // ギルド合計スコアから段階を決める。
 export function stageForScore(totalScore: number): AbuseStage {

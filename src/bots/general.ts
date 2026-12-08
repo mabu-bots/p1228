@@ -16,6 +16,7 @@ import { SeitouState } from "../seitou/state.js";
 import { registerSeitouEvents } from "../seitou/events.js";
 import { buildSeitouCommands } from "../seitou/commands.js";
 import type { SeitouDeps } from "../seitou/deps.js";
+import { installBlockedGuildGuard } from "../trust-guard.js";
 import { errorMessage } from "../seitou/shared.js";
 
 // 星燈を起動する。トークンは呼び出し側で確認済みの前提。
@@ -36,11 +37,12 @@ export async function startGeneralBot(config: Config): Promise<Client> {
     state: new SeitouState(),
     client,
     llamaBaseUrl: config.llamaBaseUrl,
-    edition: config.edition,
+    ownerUserId: config.ownerUserId,
     premiumGuildIds: config.premiumGuildIds,
     opsWebhookUrl: config.opsWebhookUrl,
   };
   registerSeitouEvents(deps);
+  installBlockedGuildGuard({ client, store, botId: "general" });
 
   // プレゼンス・サイクル（DESIGN §3.2）: 接続イベントへ起点の
   // 扱いを対応づける（READY=数え直し / RESUMED=保持 / 切断=破棄）。
@@ -67,9 +69,10 @@ export async function startGeneralBot(config: Config): Promise<Client> {
     logger.info("bot_ready", { bot_id: "general", user: readyClient.user.tag });
     // コマンド定義をまとめて登録する（内容が同じなら Discord 側で
     // 実質 no-op。再登録は定義変更時の反映も兼ねる）。
-    // 登録定義はエディションで決まる（public では /features と
-    // ハニーポットが加わり17件、private では従来どおり15件）。
-    const commands = buildSeitouCommands(config.edition);
+    // グローバル登録は従来の15件＋ /owner の16件。/features と
+    // ハニーポットは未信頼ギルドにだけギルドコマンドとして
+    // 登録する（events.ts の GuildCreate 処理）。
+    const commands = buildSeitouCommands();
     void (async () => {
       try {
         await readyClient.rest.put(Routes.applicationCommands(readyClient.application.id), {

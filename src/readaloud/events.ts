@@ -166,7 +166,11 @@ async function handleInteraction(deps: ReadAloudDeps, interaction: Interaction):
     try {
       await service.speak(guildId, text, userId);
       await command.editReply({
-        content: applyFingerprint("読み上げキューに追加しました。", guildId || null),
+        content: applyFingerprint(
+          "読み上げキューに追加しました。",
+          guildId || null,
+          guildId !== "" && !service.isTrustedGuild(guildId),
+        ),
       });
       execLog(name, guildId || undefined, command.channelId, userId);
     } catch (error) {

@@ -1,5 +1,5 @@
 // ==========================================
-// 公開版専用コマンド: /features とハニーポット
+// 未信頼ギルド専用コマンド: /features とハニーポット
 // ==========================================
 // /features は機能ゲートの ON/OFF をギルド設定
 // （features.enabled）に保存する。サーバー管理権限は dispatcher
@@ -24,7 +24,7 @@ import {
   withFeatureEnabled,
 } from "./feature-gate.js";
 import { recordAbuse } from "./abuse-service.js";
-import { notifyOps } from "./ops-notify.js";
+import { snapshotFromInteraction } from "./ops-notify.js";
 import { replyEphemeral } from "./reply.js";
 
 // ------------------------------------------
@@ -39,7 +39,12 @@ export async function handleHoneypotCommand(
   if (interaction.commandName !== HONEYPOT_COMMAND_NAME) return false;
   const guildId = interaction.guildId!;
   logger.warn("honeypot_invoked", { guild_id: guildId, user_id: interaction.user.id });
-  await recordAbuse(deps, { guildId, userId: interaction.user.id, kind: "honeypot" });
+  await recordAbuse(deps, {
+    guildId,
+    userId: interaction.user.id,
+    kind: "honeypot",
+    guild: snapshotFromInteraction(interaction),
+  });
   await replyEphemeral(interaction, "この機能は現在メンテナンス中です。しばらくお待ちください。");
   return true;
 }
@@ -57,7 +62,7 @@ export async function handleFeaturesCommand(
   const guildId = interaction.guildId!;
   const sub = interaction.options.getSubcommand();
 
-  // カナリア（公開版でのみ登録されるサブコマンド）。
+  // カナリア（未信頼ギルドでのみ登録されるサブコマンド）。
   if (sub === "integration") {
     await handleIntegration(deps, interaction, guildId);
     return true;
@@ -72,7 +77,7 @@ export async function handleFeaturesCommand(
       enabled.length
         ? `有効化中の機能: ${enabled.map((name) => `\`${name}\``).join(", ")}`
         : "有効化中の機能はありません。/features enable で有効化できます。",
-      { fingerprint: true },
+      { fingerprint: true, untrusted: !deps.store.isTrustedGuild(guildId) },
     );
     return true;
   }
@@ -94,7 +99,7 @@ export async function handleFeaturesCommand(
       sub === "enable"
         ? `機能 \`${target}\` を有効化しました。`
         : `機能 \`${target}\` を無効化しました。`,
-      { fingerprint: true },
+      { fingerprint: true, untrusted: !deps.store.isTrustedGuild(guildId) },
     );
     return true;
   }
@@ -119,12 +124,13 @@ async function handleIntegration(
     return;
   }
   // ここで value は破棄する。DB・ログ・通報のいずれにも含めない。
+  // レポート送信は recordAbuse 側で行う。
   logger.warn("canary_invoked", { guild_id: guildId, user_id: interaction.user.id });
-  await recordAbuse(deps, { guildId, userId: interaction.user.id, kind: "canary" });
-  await notifyOps({
-    webhookUrl: deps.opsWebhookUrl ?? null,
-    fetchFn: deps.fetchFn,
-    notification: { kind: "canary", guildId, userId: interaction.user.id },
+  await recordAbuse(deps, {
+    guildId,
+    userId: interaction.user.id,
+    kind: "canary",
+    guild: snapshotFromInteraction(interaction),
   });
   await replyEphemeral(interaction, "連携用の公開IDを登録しました。");
 }

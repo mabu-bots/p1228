@@ -74,7 +74,10 @@ export async function handleAdminCommand(
     await handleRolePanel(deps, guildId, sub, interaction);
     return true;
   }
-  await replyEphemeral(interaction, message, { fingerprint: true });
+  await replyEphemeral(interaction, message, {
+    fingerprint: true,
+    untrusted: !deps.store.isTrustedGuild(guildId),
+  });
   return true;
 }
 

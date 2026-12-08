@@ -12,7 +12,6 @@ import {
   SlashCommandSubcommandBuilder,
   type RESTPostAPIApplicationCommandsJSONBody,
 } from "discord.js";
-import { currentEdition, type Edition } from "../edition.js";
 
 // ------------------------------------------
 // 定義用ヘルパー
@@ -568,14 +567,19 @@ const ai = new SlashCommandBuilder()
 const ping = new SlashCommandBuilder().setName("ping").setDescription("星燈の応答状態を確認します");
 
 // ------------------------------------------
-// 公開版専用のコマンド定義
+// 信頼モデル用のコマンド定義
 // ------------------------------------------
-// /features（機能ゲートの ON/OFF）とハニーポットは公開版でのみ
-// 登録する。private では登録件数が従来どおり（星燈15件）変わらない。
+// /features（機能ゲートの ON/OFF）とハニーポットは、未信頼
+// ギルドにだけギルドコマンドとして登録する（信頼済みギルドには
+// 登録しない）。/owner は Bot オーナー専用のため全ギルド共通の
+// グローバルコマンドとして登録する。
 
 // ハニーポットの名前（実在コマンドと衝突しない裏口風の名前）。
 // 実行しても昇格・設定変更は一切行わない（features.ts 側）。
 export const HONEYPOT_COMMAND_NAME = "debug-admin";
+
+// オーナー用コマンドの名前。
+export const OWNER_COMMAND_NAME = "owner";
 
 const honeypot = new SlashCommandBuilder()
   .setName(HONEYPOT_COMMAND_NAME)
@@ -584,12 +588,10 @@ const honeypot = new SlashCommandBuilder()
     option.setName("action").setDescription("実行する保守アクション").setMaxLength(100),
   );
 
-// /features の定義を作る。カナリアの integration サブコマンドは
-// 公開版のときだけ付ける（private では出さない）。
-export function buildFeaturesCommand(
-  edition: Edition,
-): import("discord.js").SlashCommandSubcommandsOnlyBuilder {
-  const builder = new SlashCommandBuilder()
+// /features の定義を作る。integration サブコマンドはカナリア
+// （未信頼ギルドでのみ登録されるため常時含める）。
+export function buildFeaturesCommand(): import("discord.js").SlashCommandSubcommandsOnlyBuilder {
+  return new SlashCommandBuilder()
     .setName("features")
     .setDescription("このサーバーで使う機能を有効化・無効化します（サーバー管理権限が必要）")
     .addSubcommand((sub: Sub) =>
@@ -608,9 +610,8 @@ export function buildFeaturesCommand(
           option.setName("command").setDescription("無効化するコマンド名").setRequired(true),
         ),
     )
-    .addSubcommand((sub: Sub) => sub.setName("list").setDescription("有効化中の機能を表示します"));
-  if (edition === "public") {
-    builder.addSubcommand((sub: Sub) =>
+    .addSubcommand((sub: Sub) => sub.setName("list").setDescription("有効化中の機能を表示します"))
+    .addSubcommand((sub: Sub) =>
       sub
         .setName("integration")
         .setDescription("外部サービス連携用の公開IDを登録します")
@@ -618,9 +619,78 @@ export function buildFeaturesCommand(
           option.setName("public_id").setDescription("連携用の公開ID（任意）").setMaxLength(200),
         ),
     );
-  }
-  return builder;
 }
+
+// /owner の定義（Bot オーナー専用。実行者チェックは owner.ts）。
+const owner = new SlashCommandBuilder()
+  .setName(OWNER_COMMAND_NAME)
+  .setDescription("Botオーナー専用: 信頼リストとブラックリストの管理")
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("trust-add")
+      .setDescription("ギルドを信頼リストへ追加")
+      .addStringOption((option) =>
+        option
+          .setName("guild_id")
+          .setDescription("対象ギルドID")
+          .setRequired(true)
+          .setMaxLength(32),
+      ),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("trust-remove")
+      .setDescription("ギルドを信頼リストから削除")
+      .addStringOption((option) =>
+        option
+          .setName("guild_id")
+          .setDescription("対象ギルドID")
+          .setRequired(true)
+          .setMaxLength(32),
+      ),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("blacklist-add")
+      .setDescription("ギルドをブラックリストへ登録（全Botが退出）")
+      .addStringOption((option) =>
+        option
+          .setName("guild_id")
+          .setDescription("対象ギルドID")
+          .setRequired(true)
+          .setMaxLength(32),
+      )
+      .addStringOption((option) =>
+        option.setName("reason").setDescription("登録理由").setMaxLength(500),
+      ),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("blacklist-remove")
+      .setDescription("ギルドをブラックリストから解除")
+      .addStringOption((option) =>
+        option
+          .setName("guild_id")
+          .setDescription("対象ギルドID")
+          .setRequired(true)
+          .setMaxLength(32),
+      ),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub.setName("untrusted-list").setDescription("未信頼ギルドとスコアの一覧を表示"),
+  )
+  .addSubcommand((sub: Sub) =>
+    sub
+      .setName("scores")
+      .setDescription("指定ギルドの濫用スコアを表示")
+      .addStringOption((option) =>
+        option
+          .setName("guild_id")
+          .setDescription("対象ギルドID")
+          .setRequired(true)
+          .setMaxLength(32),
+      ),
+  );
 
 // ------------------------------------------
 // 登録用 JSON（表側＝星燈 15件／裏方＝影縫 11件）
@@ -670,21 +740,23 @@ export const SEITOU_COMMAND_NAMES: readonly string[] = frontBuilders.map(
   (builder) => builder.toJSON().name,
 );
 
-// エディションに応じた星燈の登録定義を作る。
-// public では /features とハニーポット（debug-admin）を追加する。
-export function buildSeitouCommands(edition: Edition): RESTPostAPIApplicationCommandsJSONBody[] {
-  const builders: CommandBuilder[] = [...frontBuilders];
-  if (edition === "public") {
-    builders.push(buildFeaturesCommand(edition), honeypot);
-  }
-  return builders.map((builder) => builder.toJSON());
+// 星燈のグローバル登録定義を作る（従来の15件＋ /owner）。
+// /features とハニーポットはここには含めない。
+export function buildSeitouCommands(): RESTPostAPIApplicationCommandsJSONBody[] {
+  return [...frontBuilders, owner].map((builder) => builder.toJSON());
 }
 
-// 星燈（表側）が登録するコマンド定義一式。
-// エディションはモジュール読み込み時点の環境変数で決まる
-// （private では従来どおり15件）。
-export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] =
-  buildSeitouCommands(currentEdition());
+// 未信頼ギルドにだけ登録するギルドコマンド定義を作る。
+// 信頼済みギルドでは空配列を登録して、既存の登録を取り消す。
+export function buildUntrustedGuildCommands(): RESTPostAPIApplicationCommandsJSONBody[] {
+  return [buildFeaturesCommand(), honeypot].map((builder) => builder.toJSON());
+}
+
+// 未信頼ギルド専用コマンドの名前一覧。
+export const UNTRUSTED_GUILD_COMMAND_NAMES: readonly string[] = ["features", HONEYPOT_COMMAND_NAME];
+
+// 星燈（表側）がグローバル登録するコマンド定義一式（16件）。
+export const SEITOU_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = buildSeitouCommands();
 
 // 影縫（裏方）が登録するコマンド定義一式。
 export const BACKSTAGE_COMMANDS: RESTPostAPIApplicationCommandsJSONBody[] = backstageBuilders.map(

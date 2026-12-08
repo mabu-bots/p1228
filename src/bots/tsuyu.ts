@@ -19,6 +19,7 @@ import {
   formatSiteNotification,
   type SiteNotifyDeps,
 } from "../tsuyu/site-notify.js";
+import { installBlockedGuildGuard } from "../trust-guard.js";
 
 // 月結を起動する。トークンは呼び出し側で確認済みの前提。
 export async function startTsuyuBot(config: Config): Promise<Client> {
@@ -27,6 +28,7 @@ export async function startTsuyuBot(config: Config): Promise<Client> {
   const client = new Client({
     intents: [GatewayIntentBits.Guilds],
   });
+  installBlockedGuildGuard({ client, store, botId: "tsuyu" });
 
   // プレゼンス・サイクル（DESIGN §3.2。共有モジュール）
   const presence = new PresenceCycle({

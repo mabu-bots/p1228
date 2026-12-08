@@ -34,7 +34,7 @@ function subcommands(command: CommandShape): OptionShape[] {
   return (command.options ?? []).filter((option) => option.type === 1);
 }
 
-test("星燈（表側）は15件で、名前と順序が定義と一致する", () => {
+test("星燈（表側）は16件（従来15件＋owner）で、名前と順序が定義と一致する", () => {
   assert.deepEqual(
     frontCommands.map((command) => command.name),
     [
@@ -53,6 +53,7 @@ test("星燈（表側）は15件で、名前と順序が定義と一致する", 
       "profile",
       "ranking",
       "ai",
+      "owner",
     ],
   );
 });
@@ -76,9 +77,9 @@ test("影縫（裏方）は11件で、名前と順序が定義と一致する", 
   );
 });
 
-test("サブコマンドは合計25件（表側9件＋裏方16件）", () => {
+test("サブコマンドは合計31件（表側15件＋裏方16件）", () => {
   const total = commands.reduce((sum, command) => sum + subcommands(command).length, 0);
-  assert.equal(total, 25);
+  assert.equal(total, 31);
   assert.deepEqual(
     Object.fromEntries(
       commands.map((command) => [command.name, subcommands(command).map((sub) => sub.name)]),
@@ -110,6 +111,14 @@ test("サブコマンドは合計25件（表側9件＋裏方16件）", () => {
       ticket: ["panel", "close"],
       tsukigakure: ["panel", "room", "vc"],
       ai: [],
+      owner: [
+        "trust-add",
+        "trust-remove",
+        "blacklist-add",
+        "blacklist-remove",
+        "untrusted-list",
+        "scores",
+      ],
     },
   );
 });

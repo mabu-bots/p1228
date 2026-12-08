@@ -186,21 +186,21 @@ Bot 単位で1体ずつ切り替える。旧構成は Gateway が3体の接続�
    捨てる判断をした場合は、切り替え時点の DB バックアップから復元
    する（`restore-sqlite.sh`）。
 
-## 公開版ユニット案（未配置・未起動）
+## 信頼モデルの運用設定
 
-公開版エディション（DESIGN.md §8）用の配置準備として、次を用意
-してある。いずれも案であり、本番サーバーへは配置していない。
+公開は現行の5 Bot そのもので行い、別アプリ・別 DB の公開版は
+作らない（2026-12-08 の方針転換。旧公開版用のユニット案と env
+雛形は削除した）。未信頼ギルドの監視と信頼判断レポートに使う
+環境変数は、各 Bot の env ファイル（`/etc/p1228/*.env`）へ置く。
 
-| ファイル | 内容 |
-|---|---|
-| `deploy/systemd/p1228-public-general.service` | 公開版の星燈相当（別アプリ・別 DB・別 OS ユーザー・配置先 `/opt/p1228-public`） |
-| `deploy/systemd/p1228-public-read-aloud-a.service` | 公開版の読み上げ（読み上げを出す形態の場合のみ必要） |
-| `deploy/env/public-general.env.example` | 公開版星燈の env 雛形（`P1228_EDITION=public`、トークン空欄、別 DB パス、許可リストと OPS Webhook の項目入り） |
-| `deploy/env/public-read-aloud-a.env.example` | 公開版読み上げの env 雛形 |
+| 変数 | 置き場所 | 内容 |
+|---|---|---|
+| `P1228_OWNER_USER_ID` | `general.env` | Bot オーナーのユーザー ID。`/owner` の実行者判定に使う。未設定なら `/owner` は無効 |
+| `P1228_OPS_WEBHOOK_URL` | `general.env` / `read-aloud-a.env` / `read-aloud-b.env` | 信頼判断レポートの送信先 Webhook。未設定ならレポートはログのみ |
+| `P1228_PREMIUM_GUILDS` | `general.env` / `read-aloud-a.env` / `read-aloud-b.env` | 未信頼ギルドで `/ai` と読み上げを解禁するギルド ID（カンマ区切り）。解禁時も日次クォータが付く |
 
-台1（yanagi）はメモリ逼迫のため、公開版の実プロセスは台1では
-起動しない。公開版のホスト選定は未決定であり、配置・有効化は
-公開の決定後にホスト側で別途行う。
+Discord 側の公開設定は Developer Portal で各アプリケーションの
+Public Bot を ON にする（ユーザー作業）。
 
 ## 注意
 

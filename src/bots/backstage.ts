@@ -21,6 +21,7 @@ import { registerBackstageEvents } from "../seitou/events.js";
 import { StarSettings } from "../seitou/settings.js";
 import { SeitouState } from "../seitou/state.js";
 import type { SeitouDeps } from "../seitou/deps.js";
+import { installBlockedGuildGuard } from "../trust-guard.js";
 
 // 裏方を起動する。トークンは呼び出し側で確認済みの前提。
 export async function startBackstageBot(config: Config): Promise<Client> {
@@ -43,11 +44,12 @@ export async function startBackstageBot(config: Config): Promise<Client> {
     state: new SeitouState(),
     client,
     llamaBaseUrl: config.llamaBaseUrl,
-    edition: config.edition,
+    ownerUserId: config.ownerUserId,
     premiumGuildIds: config.premiumGuildIds,
     opsWebhookUrl: config.opsWebhookUrl,
   };
   registerBackstageEvents(deps);
+  installBlockedGuildGuard({ client, store, botId: "backstage" });
 
   // プレゼンス・サイクル（DESIGN §3.2。表側と同じ共有モジュール）
   const presence = new PresenceCycle({

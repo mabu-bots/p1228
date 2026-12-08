@@ -1,21 +1,21 @@
 // ==========================================
-// 公開版エディションのテスト
+// 信頼モデルのテスト
 // ==========================================
-// エディション判定・指紋・機能ゲート・濫用スコア/タールピット・
-// 高コスト機能の隔離・運営通報・コマンド登録件数と、
-// dispatcher の公開版パイプラインを検証する。
-// private 既定で登録件数（星燈15件）が変わらないこともここで担保する。
+// 信頼リスト・ブラックリストの DB 管理、未信頼ギルドでの
+// 機能ゲート・濫用スコア/タールピット・高コスト機能の隔離・
+// カナリア・指紋、信頼判断レポート、オーナー用コマンドと、
+// dispatcher の信頼モデルパイプラインを検証する。
+// 信頼済みギルド（夜凪）では従来挙動が変わらないことも担保する。
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ChatInputCommandInteraction, Client } from "discord.js";
 import {
-  currentEdition,
-  editionFromEnv,
-  isPublic,
+  DEFAULT_TRUSTED_GUILD_ID,
   opsWebhookUrlFromEnv,
+  ownerUserIdFromEnv,
   premiumGuildIdsFromEnv,
-} from "../src/edition.js";
+} from "../src/trust.js";
 import { openDatabase, type Store } from "../src/db/index.js";
 import { StarSettings } from "../src/seitou/settings.js";
 import { SeitouState } from "../src/seitou/state.js";
@@ -33,14 +33,22 @@ import {
   pickFakeErrorMessage,
   shouldReturnFakeError,
   stageForScore,
+  stageLabel,
   tarpitRoll,
 } from "../src/seitou/abuse.js";
 import { recordAbuse } from "../src/seitou/abuse-service.js";
 import { buildOpsMessage, notifyOps } from "../src/seitou/ops-notify.js";
 import { PREMIUM_QUOTA, decidePremium, premiumDayKey } from "../src/seitou/premium.js";
-import { SEITOU_COMMANDS, buildSeitouCommands } from "../src/seitou/commands.js";
+import {
+  SEITOU_COMMANDS,
+  buildSeitouCommands,
+  buildUntrustedGuildCommands,
+} from "../src/seitou/commands.js";
 import { dispatchCommand } from "../src/seitou/dispatcher.js";
 import { handleFeaturesCommand } from "../src/seitou/features.js";
+
+const OWNER_ID = "owner-1";
+const TRUSTED = DEFAULT_TRUSTED_GUILD_ID;
 
 // ------------------------------------------
 // フィクスチャ
@@ -57,11 +65,22 @@ function fakeInteraction(args: {
   subcommand?: string;
   strings?: Record<string, string | null>;
   permissions?: bigint;
+  onGuildLeave?: () => void;
 }): { interaction: ChatInputCommandInteraction; replies: FakeReply[] } {
   const replies: FakeReply[] = [];
+  const guildId = args.guildId ?? "g1";
   const interaction = {
     commandName: args.commandName,
-    guildId: args.guildId ?? "g1",
+    guildId,
+    guild: {
+      id: guildId,
+      name: "テストギルド",
+      ownerId: "guild-owner-1",
+      memberCount: 42,
+      leave: async () => {
+        args.onGuildLeave?.();
+      },
+    },
     channelId: "c1",
     id: "ix1",
     user: { id: args.userId ?? "u1" },
@@ -91,15 +110,18 @@ function fakeInteraction(args: {
 
 function makeDeps(args: {
   store: Store;
-  edition?: "private" | "public";
+  ownerUserId?: string | null;
   premiumGuildIds?: readonly string[];
   fetchFn?: typeof fetch;
   now?: () => Date;
   onLeave?: () => void;
 }): SeitouDeps {
   const client = {
+    application: null,
+    rest: { put: async () => [] },
     guilds: {
-      fetch: async () => ({
+      fetch: async (id: string) => ({
+        id,
         leave: async () => {
           args.onLeave?.();
         },
@@ -112,7 +134,7 @@ function makeDeps(args: {
     state: new SeitouState(),
     client,
     llamaBaseUrl: "http://127.0.0.1:8080",
-    edition: args.edition ?? "public",
+    ownerUserId: args.ownerUserId === undefined ? OWNER_ID : args.ownerUserId,
     premiumGuildIds: args.premiumGuildIds ?? [],
     opsWebhookUrl: "https://ops.example.invalid/webhook",
     fetchFn: args.fetchFn ?? (async () => new Response(null, { status: 204 })),
@@ -125,29 +147,65 @@ function memoryStore(): Store {
 }
 
 // ------------------------------------------
-// エディション判定
+// 環境変数
 // ------------------------------------------
 
-test("edition: 未設定と private は private、public だけ public", () => {
-  assert.equal(editionFromEnv({}), "private");
-  assert.equal(editionFromEnv({ P1228_EDITION: "private" }), "private");
-  assert.equal(editionFromEnv({ P1228_EDITION: "public" }), "public");
-  assert.equal(editionFromEnv({ P1228_EDITION: " Public " }), "public");
-  assert.equal(editionFromEnv({ P1228_EDITION: "bogus" }), "private");
-  assert.equal(currentEdition({ P1228_EDITION: "public" }), "public");
-  assert.equal(isPublic({ P1228_EDITION: "public" }), true);
-  assert.equal(isPublic({}), false);
-});
-
-test("edition: 許可ギルドと Webhook URL の読み取り", () => {
+test("env: オーナー ID・許可ギルド・Webhook URL の読み取り", () => {
+  assert.equal(ownerUserIdFromEnv({}), null);
+  assert.equal(ownerUserIdFromEnv({ P1228_OWNER_USER_ID: " 123 " }), "123");
   assert.deepEqual(premiumGuildIdsFromEnv({}), []);
-  assert.deepEqual(premiumGuildIdsFromEnv({ P1228_PUBLIC_PREMIUM_GUILDS: " g1, g2,,g3 " }), [
+  assert.deepEqual(premiumGuildIdsFromEnv({ P1228_PREMIUM_GUILDS: " g1, g2,,g3 " }), [
     "g1",
     "g2",
     "g3",
   ]);
   assert.equal(opsWebhookUrlFromEnv({}), null);
   assert.equal(opsWebhookUrlFromEnv({ P1228_OPS_WEBHOOK_URL: " https://x " }), "https://x");
+});
+
+// ------------------------------------------
+// 信頼リストとブラックリスト（DB）
+// ------------------------------------------
+
+test("trust db: 既定ギルドは常時信頼済みで、外すこともブロックもできない", () => {
+  const store = memoryStore();
+  try {
+    assert.equal(store.isTrustedGuild(TRUSTED), true);
+    assert.equal(store.isTrustedGuild("g1"), false);
+    assert.equal(store.removeTrustedGuild(TRUSTED), false);
+    assert.equal(store.isTrustedGuild(TRUSTED), true);
+    assert.equal(store.blockGuild(TRUSTED, "理由", OWNER_ID), false);
+    assert.equal(store.isBlockedGuild(TRUSTED), false);
+    const list = store.listTrustedGuilds();
+    assert.equal(list[0]!.guild_id, TRUSTED);
+    assert.equal(list[0]!.is_default, true);
+  } finally {
+    store.close();
+  }
+});
+
+test("trust db: 信頼リストの追加・削除とブラックリストの登録・解除", () => {
+  const store = memoryStore();
+  try {
+    assert.equal(store.addTrustedGuild("g1", OWNER_ID), true);
+    assert.equal(store.addTrustedGuild("g1", OWNER_ID), false);
+    assert.equal(store.isTrustedGuild("g1"), true);
+    assert.equal(store.removeTrustedGuild("g1"), true);
+    assert.equal(store.removeTrustedGuild("g1"), false);
+    assert.equal(store.isTrustedGuild("g1"), false);
+
+    assert.equal(store.blockGuild("g2", "悪質な探索行為", OWNER_ID), true);
+    assert.equal(store.isBlockedGuild("g2"), true);
+    assert.deepEqual(
+      store.listBlockedGuilds().map((entry) => entry.guild_id),
+      ["g2"],
+    );
+    assert.equal(store.unblockGuild("g2"), true);
+    assert.equal(store.unblockGuild("g2"), false);
+    assert.equal(store.isBlockedGuild("g2"), false);
+  } finally {
+    store.close();
+  }
 });
 
 // ------------------------------------------
@@ -176,6 +234,7 @@ test("feature-gate: 既定は全て無効、対象外は常に有効、ON で通
     assert.equal(isFeatureEnabled(empty, "ping"), true);
     assert.equal(isFeatureEnabled(empty, "features"), true);
     assert.equal(isFeatureEnabled(empty, "debug-admin"), true);
+    assert.equal(isFeatureEnabled(empty, "owner"), true);
 
     settings.set("g1", FEATURES_ENABLED_KEY, ["points"]);
     const after = settings.getAll("g1");
@@ -206,7 +265,7 @@ test("abuse: 加算点の定数が仕様どおり", () => {
   });
 });
 
-test("abuse: stageForScore の境界", () => {
+test("abuse: stageForScore の境界と表示名（段階4は自動退出ではない）", () => {
   assert.equal(stageForScore(0), 0);
   assert.equal(stageForScore(19), 0);
   assert.equal(stageForScore(20), 1);
@@ -217,6 +276,8 @@ test("abuse: stageForScore の境界", () => {
   assert.equal(stageForScore(199), 3);
   assert.equal(stageForScore(200), 4);
   assert.equal(stageForScore(1000), 4);
+  assert.equal(stageLabel(2), "タールピット");
+  assert.equal(stageLabel(4), "機能全停止（緊急）");
 });
 
 test("abuse: レート判定は窓と上限で決まる", () => {
@@ -284,7 +345,7 @@ test("premium: premiumDayKey は JST の日付", () => {
 // DB アクセサ（migration 006）
 // ------------------------------------------
 
-test("db: abuse_scores と premium_usage の加算・取得", () => {
+test("db: abuse_scores と premium_usage の加算・取得と一覧", () => {
   const store = memoryStore();
   try {
     assert.equal(store.getAbuseScore("g1", "u1"), 0);
@@ -293,6 +354,17 @@ test("db: abuse_scores と premium_usage の加算・取得", () => {
     assert.equal(store.addAbuseScore("g1", "u2", 30), 30);
     assert.equal(store.getGuildAbuseTotal("g1"), 55);
     assert.equal(store.getGuildAbuseTotal("gX"), 0);
+    assert.deepEqual(
+      store.listGuildAbuseScores("g1").map((entry) => [entry.user_id, entry.score]),
+      [
+        ["u2", 30],
+        ["u1", 25],
+      ],
+    );
+    assert.deepEqual(
+      store.listGuildAbuseTotals().map((entry) => [entry.guild_id, entry.total, entry.user_count]),
+      [["g1", 55, 2]],
+    );
 
     assert.equal(store.getPremiumUsage("g1", "2026-12-08", "ai"), 0);
     assert.equal(store.addPremiumUsage("g1", "2026-12-08", "ai", 1), 1);
@@ -305,13 +377,26 @@ test("db: abuse_scores と premium_usage の加算・取得", () => {
 });
 
 // ------------------------------------------
-// 運営通報
+// 運営通報（信頼判断レポート）
 // ------------------------------------------
 
-test("ops: 通報文には指紋と段階だけが入り、送信失敗でも例外にしない", async () => {
-  const message = buildOpsMessage({ kind: "canary", guildId: "g1", userId: "u1" });
-  assert.ok(message.includes(guildFingerprint("g1")));
-  assert.ok(message.includes("canary"));
+test("ops: レポートには判断材料が入り、送信失敗でも例外にしない", async () => {
+  const message = buildOpsMessage({
+    kind: "honeypot",
+    guildId: "g1",
+    guildName: "テストギルド",
+    guildOwnerId: "guild-owner-1",
+    memberCount: 42,
+    userId: "u1",
+    totalScore: 20,
+    stage: 1,
+    occurredAt: new Date("2026-12-08T12:00:00.000Z"),
+  });
+  assert.ok(message.includes("テストギルド"));
+  assert.ok(message.includes("guild-owner-1"));
+  assert.ok(message.includes("42"));
+  assert.ok(message.includes("honeypot"));
+  assert.ok(message.includes("現在スコア: 20"));
 
   // 未設定なら logger のみで false。
   assert.equal(
@@ -348,10 +433,10 @@ test("ops: 通報文には指紋と段階だけが入り、送信失敗でも例
 });
 
 // ------------------------------------------
-// recordAbuse の段階遷移と退出
+// recordAbuse のレポートと段階遷移（自動退出なし）
 // ------------------------------------------
 
-test("recordAbuse: 段階上昇で通報し、段階4では一度だけ退出する", async () => {
+test("recordAbuse: イベントごとに通報し、段階4でも退出しない", async () => {
   const store = memoryStore();
   try {
     let leaves = 0;
@@ -367,30 +452,34 @@ test("recordAbuse: 段階上昇で通報し、段階4では一度だけ退出す
     assert.equal(first.previousStage, 3);
     assert.equal(first.stage, 4);
     assert.equal(first.guildTotal, 210);
-    assert.equal(leaves, 1);
+    // 段階4でも自動退出はしない（判断はオーナー）。
+    assert.equal(leaves, 0);
+    assert.ok(sent.some((body) => body.includes("honeypot")));
     assert.ok(sent.some((body) => body.includes("stage_up")));
-    assert.ok(sent.some((body) => body.includes("guild_leave")));
+    assert.ok(sent.every((body) => !body.includes("guild_leave")));
 
-    // 段階が上がらない再記録では退出も通報も繰り返さない。
+    // 段階が上がらない再記録でもイベントレポートは送るが、
+    // 段階遷移レポートは繰り返さない。
     sent.length = 0;
     const second = await recordAbuse(deps, { guildId: "g1", userId: "u1", kind: "rate" });
     assert.equal(second.stage, 4);
-    assert.equal(leaves, 1);
-    assert.equal(sent.length, 0);
+    assert.equal(leaves, 0);
+    assert.ok(sent.some((body) => body.includes("rate")));
+    assert.ok(sent.every((body) => !body.includes("stage_up")));
   } finally {
     store.close();
   }
 });
 
 // ------------------------------------------
-// コマンド登録件数
+// コマンド登録
 // ------------------------------------------
 
-test("commands: private は15件のまま、public は features と honeypot が増える", () => {
-  const priv = buildSeitouCommands("private");
-  assert.equal(priv.length, 15);
+test("commands: グローバルは従来15件＋owner、未信頼専用はギルドコマンド2件", () => {
+  const global = buildSeitouCommands();
+  assert.equal(global.length, 16);
   assert.deepEqual(
-    priv.map((command) => command.name),
+    global.map((command) => command.name),
     [
       "ping",
       "role-panel",
@@ -407,27 +496,29 @@ test("commands: private は15件のまま、public は features と honeypot が
       "profile",
       "ranking",
       "ai",
+      "owner",
     ],
   );
-  // 既定（環境変数未設定）の SEITOU_COMMANDS も15件。
-  assert.equal(SEITOU_COMMANDS.length, 15);
+  assert.equal(SEITOU_COMMANDS.length, 16);
 
-  const pub = buildSeitouCommands("public");
-  assert.equal(pub.length, 17);
-  const names = pub.map((command) => command.name);
-  assert.ok(names.includes("features"));
-  assert.ok(names.includes("debug-admin"));
-  const features = pub.find((command) => command.name === "features") as unknown as {
+  const untrusted = buildUntrustedGuildCommands();
+  assert.deepEqual(
+    untrusted.map((command) => command.name),
+    ["features", "debug-admin"],
+  );
+  const features = untrusted.find((command) => command.name === "features") as unknown as {
     options?: { name: string }[];
   };
   assert.deepEqual(
     (features.options ?? []).map((option) => option.name),
     ["enable", "disable", "list", "integration"],
   );
-  const privFeatures = buildSeitouCommands("private");
-  assert.equal(
-    privFeatures.some((command) => command.name === "features"),
-    false,
+  const owner = global.find((command) => command.name === "owner") as unknown as {
+    options?: { name: string }[];
+  };
+  assert.deepEqual(
+    (owner.options ?? []).map((option) => option.name),
+    ["trust-add", "trust-remove", "blacklist-add", "blacklist-remove", "untrusted-list", "scores"],
   );
 });
 
@@ -450,6 +541,8 @@ test("features: enable / list / disable が設定へ反映される", async () =
     const list = fakeInteraction({ commandName: "features", subcommand: "list" });
     await handleFeaturesCommand(deps, list.interaction);
     assert.ok(list.replies[0]!.content.includes("points"));
+    // 未信頼ギルドでは指紋が付く。
+    assert.ok(list.replies[0]!.content.includes("識別子"));
 
     const bad = fakeInteraction({
       commandName: "features",
@@ -512,10 +605,10 @@ test("features: カナリアは値を保存も送信もせず、通報と加算�
 });
 
 // ------------------------------------------
-// dispatcher の公開版パイプライン
+// dispatcher の信頼モデルパイプライン
 // ------------------------------------------
 
-test("dispatcher public: ゲートで止まり、enable 後は通る。ping は対象外", async () => {
+test("dispatcher untrusted: ゲートで止まり、enable 後は通る。ping は対象外", async () => {
   const store = memoryStore();
   try {
     const deps = makeDeps({ store });
@@ -536,7 +629,7 @@ test("dispatcher public: ゲートで止まり、enable 後は通る。ping は�
   }
 });
 
-test("dispatcher public: ハニーポットはメンテナンス応答と honeypot 加算", async () => {
+test("dispatcher untrusted: ハニーポットはメンテナンス応答と honeypot 加算", async () => {
   const store = memoryStore();
   try {
     const deps = makeDeps({ store });
@@ -552,7 +645,7 @@ test("dispatcher public: ハニーポットはメンテナンス応答と honeyp
   }
 });
 
-test("dispatcher public: 権限なしの管理コマンド試行は forbidden 加算", async () => {
+test("dispatcher untrusted: 権限なしの管理コマンド試行は forbidden 加算", async () => {
   const store = memoryStore();
   try {
     const deps = makeDeps({ store });
@@ -570,7 +663,7 @@ test("dispatcher public: 権限なしの管理コマンド試行は forbidden �
   }
 });
 
-test("dispatcher public: レート超過は rate 加算（6回目の連打で検知）", async () => {
+test("dispatcher untrusted: レート超過は rate 加算（6回目の連打で検知）", async () => {
   const store = memoryStore();
   try {
     const fixed = new Date("2026-12-08T12:00:00.000Z");
@@ -585,7 +678,7 @@ test("dispatcher public: レート超過は rate 加算（6回目の連打で検
   }
 });
 
-test("dispatcher public: 段階3では応答しない", async () => {
+test("dispatcher untrusted: 段階3では応答しない", async () => {
   const store = memoryStore();
   try {
     const deps = makeDeps({ store });
@@ -598,7 +691,7 @@ test("dispatcher public: 段階3では応答しない", async () => {
   }
 });
 
-test("dispatcher public: 段階2は遅延し、フェイク判定どおりに応答する", async () => {
+test("dispatcher untrusted: 段階2は遅延し、フェイク判定どおりに応答する", async () => {
   const store = memoryStore();
   try {
     const fixed = new Date("2026-12-08T12:34:00.000Z");
@@ -618,7 +711,7 @@ test("dispatcher public: 段階2は遅延し、フェイク判定どおりに応
   }
 });
 
-test("dispatcher public: /ai は許可リスト外で disabled_premium、クォータ超過で quota_spam", async () => {
+test("dispatcher untrusted: /ai は許可リスト外で disabled_premium、クォータ超過で quota_spam", async () => {
   const store = memoryStore();
   try {
     const deps = makeDeps({ store, premiumGuildIds: ["g-premium"] });
@@ -639,21 +732,165 @@ test("dispatcher public: /ai は許可リスト外で disabled_premium、クォ�
   }
 });
 
-test("dispatcher private: ゲートも記録もなく現行どおり応答する", async () => {
+test("dispatcher trusted: ゲートも記録もなく現行どおり応答し、専用コマンドには応答しない", async () => {
   const store = memoryStore();
   try {
-    const deps = makeDeps({ store, edition: "private" });
-    const points = fakeInteraction({ commandName: "points", userId: "u-priv" });
+    const deps = makeDeps({ store });
+    const points = fakeInteraction({
+      commandName: "points",
+      guildId: TRUSTED,
+      userId: "u-trusted",
+    });
     await dispatchCommand(deps, points.interaction);
     assert.ok(points.replies[0]!.content.includes("所持ポイント"));
     assert.ok(!points.replies[0]!.content.includes("識別子"));
-    assert.equal(store.getGuildAbuseTotal("g1"), 0);
+    assert.equal(store.getGuildAbuseTotal(TRUSTED), 0);
 
-    // ハニーポットは private では通常の未対応応答になる。
-    const honey = fakeInteraction({ commandName: "debug-admin", userId: "u-priv" });
+    // ハニーポットと /features は信頼済みギルドでは応答しない。
+    const honey = fakeInteraction({
+      commandName: "debug-admin",
+      guildId: TRUSTED,
+      userId: "u-trusted",
+    });
     await dispatchCommand(deps, honey.interaction);
-    assert.ok(honey.replies[0]!.content.includes("対応していません"));
-    assert.equal(store.getGuildAbuseTotal("g1"), 0);
+    assert.equal(honey.replies.length, 0);
+    const features = fakeInteraction({
+      commandName: "features",
+      guildId: TRUSTED,
+      subcommand: "list",
+      userId: "u-trusted",
+    });
+    await dispatchCommand(deps, features.interaction);
+    assert.equal(features.replies.length, 0);
+    assert.equal(store.getGuildAbuseTotal(TRUSTED), 0);
+  } finally {
+    store.close();
+  }
+});
+
+// ------------------------------------------
+// オーナー用コマンド
+// ------------------------------------------
+
+test("owner: オーナー以外は使えず、未信頼ギルドでは forbidden として記録する", async () => {
+  const store = memoryStore();
+  try {
+    const deps = makeDeps({ store });
+    const denied = fakeInteraction({
+      commandName: "owner",
+      subcommand: "untrusted-list",
+      userId: "u-not-owner",
+    });
+    await dispatchCommand(deps, denied.interaction);
+    assert.ok(denied.replies[0]!.content.includes("Bot オーナーのみ"));
+    assert.equal(store.getAbuseScore("g1", "u-not-owner"), ABUSE_POINTS.forbidden);
+
+    // オーナー ID 未設定なら誰も使えない。
+    const unset = makeDeps({ store, ownerUserId: null });
+    const anyone = fakeInteraction({
+      commandName: "owner",
+      subcommand: "untrusted-list",
+      guildId: TRUSTED,
+      userId: OWNER_ID,
+    });
+    await dispatchCommand(unset, anyone.interaction);
+    assert.ok(anyone.replies[0]!.content.includes("未設定"));
+  } finally {
+    store.close();
+  }
+});
+
+test("owner: 信頼追加で対象ギルドが信頼済みになり、scores と一覧で確認できる", async () => {
+  const store = memoryStore();
+  try {
+    const deps = makeDeps({ store });
+    store.upsertGuild({ guildId: "200000000000000002", name: "新規ギルド" });
+    store.addAbuseScore("200000000000000002", "u-x", 25);
+
+    const listBefore = fakeInteraction({
+      commandName: "owner",
+      subcommand: "untrusted-list",
+      guildId: TRUSTED,
+      userId: OWNER_ID,
+    });
+    await dispatchCommand(deps, listBefore.interaction);
+    assert.ok(listBefore.replies[0]!.content.includes("新規ギルド"));
+    assert.ok(listBefore.replies[0]!.content.includes("25"));
+
+    const add = fakeInteraction({
+      commandName: "owner",
+      subcommand: "trust-add",
+      guildId: TRUSTED,
+      userId: OWNER_ID,
+      strings: { guild_id: "200000000000000002" },
+    });
+    await dispatchCommand(deps, add.interaction);
+    assert.ok(add.replies[0]!.content.includes("信頼リストへ追加"));
+    assert.equal(store.isTrustedGuild("200000000000000002"), true);
+
+    const scores = fakeInteraction({
+      commandName: "owner",
+      subcommand: "scores",
+      guildId: TRUSTED,
+      userId: OWNER_ID,
+      strings: { guild_id: "200000000000000002" },
+    });
+    await dispatchCommand(deps, scores.interaction);
+    assert.ok(scores.replies[0]!.content.includes("信頼済み"));
+    assert.ok(scores.replies[0]!.content.includes("合計スコア: 25"));
+
+    const removeDefault = fakeInteraction({
+      commandName: "owner",
+      subcommand: "trust-remove",
+      guildId: TRUSTED,
+      userId: OWNER_ID,
+      strings: { guild_id: TRUSTED },
+    });
+    await dispatchCommand(deps, removeDefault.interaction);
+    assert.ok(removeDefault.replies[0]!.content.includes("外せません"));
+    assert.equal(store.isTrustedGuild(TRUSTED), true);
+  } finally {
+    store.close();
+  }
+});
+
+test("owner: ブラックリスト登録で星燈は退出し、登録中ギルドでは応答しない", async () => {
+  const store = memoryStore();
+  try {
+    let leaves = 0;
+    const deps = makeDeps({ store, onLeave: () => leaves++ });
+    const add = fakeInteraction({
+      commandName: "owner",
+      subcommand: "blacklist-add",
+      guildId: TRUSTED,
+      userId: OWNER_ID,
+      strings: { guild_id: "200000000000000003", reason: "悪質な探索行為" },
+    });
+    await dispatchCommand(deps, add.interaction);
+    assert.ok(add.replies[0]!.content.includes("ブラックリストへ登録"));
+    assert.equal(store.isBlockedGuild("200000000000000003"), true);
+    assert.equal(leaves, 1);
+
+    // 登録中ギルドでコマンドが届いても応答せず、退出を試みる。
+    const ping = fakeInteraction({
+      commandName: "ping",
+      guildId: "200000000000000003",
+      userId: "u-x",
+      onGuildLeave: () => leaves++,
+    });
+    await dispatchCommand(deps, ping.interaction);
+    assert.equal(ping.replies.length, 0);
+    assert.equal(leaves, 2);
+
+    const remove = fakeInteraction({
+      commandName: "owner",
+      subcommand: "blacklist-remove",
+      guildId: TRUSTED,
+      userId: OWNER_ID,
+      strings: { guild_id: "200000000000000003" },
+    });
+    await dispatchCommand(deps, remove.interaction);
+    assert.equal(store.isBlockedGuild("200000000000000003"), false);
   } finally {
     store.close();
   }

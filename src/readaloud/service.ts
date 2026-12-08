@@ -27,7 +27,6 @@ import {
 } from "@discordjs/voice";
 import type { BotId } from "../config.js";
 import type { DictionaryEntry, Store } from "../db/index.js";
-import type { Edition } from "../edition.js";
 import { ABUSE_POINTS } from "../seitou/abuse.js";
 import { decidePremium, premiumDayKey } from "../seitou/premium.js";
 import { logger } from "../logger.js";
@@ -63,10 +62,10 @@ export interface ReadAloudServiceDeps {
   synthesizer: AudioSynthesizer;
   // 文字起こし（エンジン未設定なら null）
   transcriber: VoiceTranscriber | null;
-  // エディション（未指定は private。公開版では読み上げを隔離する）
-  edition?: Edition;
-  // 高コスト機能の許可ギルド ID 一覧（公開版用）
+  // 高コスト機能の許可ギルド ID 一覧（未信頼ギルド用）
   premiumGuildIds?: readonly string[];
+  // クォータ超過後の連打を記録したときの通知先（信頼判断レポート用）
+  onQuotaSpam?: (guildId: string, userId: string) => Promise<void>;
 }
 
 // /say の本文上限はコマンド定義側（1,000字）で担保するが、
@@ -83,6 +82,11 @@ export class ReadAloudVoiceService {
   private speakersCache: { speakers: SpeakerStyle[]; fetchedAt: number } | null = null;
 
   constructor(private readonly deps: ReadAloudServiceDeps) {}
+
+  // そのギルドが信頼済みかどうか（指紋付与の判定用）。
+  isTrustedGuild(guildId: string): boolean {
+    return this.deps.store.isTrustedGuild(guildId);
+  }
 
   // ------------------------------------------
   // 設定・辞書・話者（コマンド層からの操作）
@@ -335,17 +339,18 @@ export class ReadAloudVoiceService {
 
   // 文章をキューへ追加する。未接続・空文・上限は例外にする
   // （文言は旧実装と一致させてある）。
-  // 公開版の読み上げ隔離を判定する。使えなければ理由文を返す。
-  // recordSpam が true でクォータ超過のときは quota_spam を記録する
-  // （/say の入口用。自動読み上げは毎メッセージで膨らまないよう
-  // 記録しない）。
+  // 未信頼ギルドの読み上げ隔離を判定する。使えなければ理由文を
+  // 返す。信頼済みギルドでは判定自体を行わない。
+  // recordSpam が true でクォータ超過のときは quota_spam を記録
+  // してレポート通知を呼ぶ（/say の入口用。自動読み上げは毎
+  // メッセージで膨らまないよう記録しない）。
   private premiumBlockReason(
     guildId: string,
     userId: string | undefined,
     charCount: number,
     recordSpam: boolean,
   ): string | null {
-    if (this.deps.edition !== "public") return null;
+    if (this.deps.store.isTrustedGuild(guildId)) return null;
     const day = premiumDayKey(new Date());
     const used = this.deps.store.getPremiumUsage(guildId, day, "readaloud");
     const decision = decidePremium({
@@ -357,10 +362,15 @@ export class ReadAloudVoiceService {
     });
     if (decision.allowed) return null;
     if (decision.reason === "not_allowlisted") {
-      return "公開版では読み上げはこのサーバーで有効化されていません。";
+      return "未信頼ギルドでは読み上げはこのサーバーで有効化されていません。";
     }
     if (recordSpam && userId) {
       this.deps.store.addAbuseScore(guildId, userId, ABUSE_POINTS.quota_spam);
+      if (this.deps.onQuotaSpam) {
+        void this.deps.onQuotaSpam(guildId, userId).catch(() => {
+          // レポート送信の失敗で読み上げ処理は止めない。
+        });
+      }
     }
     return "本日の読み上げ利用上限（文字数）に達しました。明日以降に再度お試しください。";
   }
@@ -375,10 +385,10 @@ export class ReadAloudVoiceService {
     if (!session) throw new Error("BOT is not connected to a voice channel. Use /join first.");
     const text = rawText.trim().slice(0, MAX_SPEECH_CHARS);
     if (!text) throw new Error("読み上げる文章が空です。");
-    // 公開版: 許可リストと日次クォータ（文字数）を入口で判定する。
+    // 未信頼ギルド: 許可リストと日次クォータ（文字数）を入口で判定する。
     const blocked = this.premiumBlockReason(guildId, userId, text.length, true);
     if (blocked) throw new Error(blocked);
-    if (this.deps.edition === "public") {
+    if (!this.deps.store.isTrustedGuild(guildId)) {
       this.deps.store.addPremiumUsage(guildId, premiumDayKey(new Date()), "readaloud", text.length);
     }
     const item: SpeechQueueItem = {
@@ -395,7 +405,7 @@ export class ReadAloudVoiceService {
     if (!guildId || !text.trim() || !this.sessions.has(guildId)) return;
     const snapshot = resolveReadAloudSettings(this.deps.store, guildId, userId);
     if (!snapshot.settings.enabled) return;
-    // 公開版: 隔離対象のギルドでは自動読み上げを静かに止める
+    // 未信頼ギルド: 隔離対象のギルドでは自動読み上げを静かに止める
     // （スコア記録はしない。speak 側の記録は /say 入口用）。
     if (this.premiumBlockReason(guildId, userId, text.trim().length, false) !== null) return;
     await this.speak(guildId, text, userId);

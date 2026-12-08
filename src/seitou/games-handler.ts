@@ -304,6 +304,7 @@ export async function handleGameCommand(
   if (ranking.length === 0) {
     await replyEphemeral(interaction, "📊 まだランキングデータがありません。", {
       fingerprint: true,
+      untrusted: !deps.store.isTrustedGuild(guildId),
     });
     return true;
   }

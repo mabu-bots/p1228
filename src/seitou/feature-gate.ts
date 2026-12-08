@@ -1,20 +1,21 @@
 // ==========================================
-// 機能ゲート（公開版のデフォルト OFF 制御）
+// 機能ゲート（未信頼ギルドのデフォルト OFF 制御）
 // ==========================================
-// 公開版では全機能がギルド単位で初期無効で、/features で ON に
-// したコマンドだけが通る。状態はギルド設定ストアのキー
+// 未信頼ギルドでは全機能がギルド単位で初期無効で、/features で
+// ON にしたコマンドだけが通る。状態はギルド設定ストアのキー
 // `features.enabled`（コマンド名の配列）に保存する。
-// ここは純粋関数のみを持ち、private では呼び出し側がゲート自体を
-// 無効化する（全て通る）。
+// ここは純粋関数のみを持ち、信頼済みギルドでは呼び出し側が
+// ゲート自体を適用しない（全て通る）。
 
 import { getSetting, type StarSettingsMap } from "./settings.js";
 
 // 有効化リストを保存する設定キー。
 export const FEATURES_ENABLED_KEY = "features.enabled";
 
-// ゲート対象外のコマンド（/features 自体と /ping、
-// ハニーポットの debug-admin はゲートで塞ぐと仕掛けにならない）。
-export const GATE_EXEMPT_COMMANDS: readonly string[] = ["ping", "features", "debug-admin"];
+// ゲート対象外のコマンド（/features 自体と /ping、オーナー用
+// コマンド。ハニーポットの debug-admin はゲートで塞ぐと
+// 仕掛けにならない）。
+export const GATE_EXEMPT_COMMANDS: readonly string[] = ["ping", "features", "debug-admin", "owner"];
 
 // 設定から有効化済みコマンド名の一覧を取り出す（壊れた値は空扱い）。
 export function enabledFeatureNames(settings: StarSettingsMap): string[] {

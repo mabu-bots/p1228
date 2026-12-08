@@ -37,6 +37,10 @@ export const MIGRATIONS: readonly Migration[] = [
   },
   {
     version: 6,
-    sql: "-- ===== 公開版エディションの濫用対策 =====\n-- abuse_scores: ギルド＋ユーザーごとの濫用スコア（公開版のみ使用）。\n-- ギルドの段階はギルド内の合計スコアから決める。\nCREATE TABLE IF NOT EXISTS abuse_scores (\n    guild_id TEXT NOT NULL,\n    user_id TEXT NOT NULL,\n    score INTEGER NOT NULL DEFAULT 0,\n    updated_at TEXT NOT NULL,\n    PRIMARY KEY (guild_id, user_id)\n);\n\n-- premium_usage: 高コスト機能の日次使用量（公開版のみ使用）。\n-- day は JST の YYYY-MM-DD、kind は ai / readaloud、amount は\n-- ai が回数・readaloud が文字数。\nCREATE TABLE IF NOT EXISTS premium_usage (\n    guild_id TEXT NOT NULL,\n    day TEXT NOT NULL,\n    kind TEXT NOT NULL,\n    amount INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (guild_id, day, kind)\n);\n",
+    sql: "-- ===== 信頼モデルの濫用対策 =====\n-- abuse_scores: ギルド＋ユーザーごとの濫用スコア（未信頼ギルドでのみ使用）。\n-- ギルドの段階はギルド内の合計スコアから決める。\nCREATE TABLE IF NOT EXISTS abuse_scores (\n    guild_id TEXT NOT NULL,\n    user_id TEXT NOT NULL,\n    score INTEGER NOT NULL DEFAULT 0,\n    updated_at TEXT NOT NULL,\n    PRIMARY KEY (guild_id, user_id)\n);\n\n-- premium_usage: 高コスト機能の日次使用量（未信頼ギルドでのみ使用）。\n-- day は JST の YYYY-MM-DD、kind は ai / readaloud、amount は\n-- ai が回数・readaloud が文字数。\nCREATE TABLE IF NOT EXISTS premium_usage (\n    guild_id TEXT NOT NULL,\n    day TEXT NOT NULL,\n    kind TEXT NOT NULL,\n    amount INTEGER NOT NULL DEFAULT 0,\n    PRIMARY KEY (guild_id, day, kind)\n);\n",
+  },
+  {
+    version: 7,
+    sql: "-- ===== 信頼モデルのリスト =====\n-- trusted_guilds: 既定の信頼済みギルド（夜凪）に加えて、オーナーが\n-- 信頼済みにしたギルドを保持する。ここに無いギルドは未信頼\n-- （監視下）として扱う。\nCREATE TABLE IF NOT EXISTS trusted_guilds (\n    guild_id TEXT PRIMARY KEY,\n    added_by TEXT NOT NULL DEFAULT '',\n    created_at TEXT NOT NULL\n);\n\n-- blocked_guilds: オーナーが退出を決めたギルド。再追加されても\n-- 各 Bot が即時に退出する。\nCREATE TABLE IF NOT EXISTS blocked_guilds (\n    guild_id TEXT PRIMARY KEY,\n    reason TEXT NOT NULL DEFAULT '',\n    added_by TEXT NOT NULL DEFAULT '',\n    created_at TEXT NOT NULL\n);\n",
   },
 ];
