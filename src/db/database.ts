@@ -19,6 +19,7 @@ import * as readaloud from "./readaloud.js";
 import * as infra from "./infra.js";
 import * as siteNotify from "./site-notify.js";
 import * as trustStore from "./trust-store.js";
+import * as invites from "./invites.js";
 
 // ------------------------------------------
 // 接続
@@ -191,6 +192,22 @@ export class Store {
     trustStore.addPremiumUsage(this.ctx, guildId, day, kind, amount);
   getPremiumUsage = (guildId: string, day: string, kind: string) =>
     trustStore.getPremiumUsage(this.ctx, guildId, day, kind);
+
+  // ---- 招待リンク追跡（invites） ----
+  getInviteLinkByOwner = (guildId: string, ownerId: string) =>
+    invites.getInviteLinkByOwner(this.ctx, guildId, ownerId);
+  getInviteLinkByCode = (guildId: string, code: string) =>
+    invites.getInviteLinkByCode(this.ctx, guildId, code);
+  listInviteLinks = (guildId: string) => invites.listInviteLinks(this.ctx, guildId);
+  addInviteLink = (link: invites.InviteLinkRecord) => invites.addInviteLink(this.ctx, link);
+  removeInviteLink = (guildId: string, code: string) =>
+    invites.removeInviteLink(this.ctx, guildId, code);
+  recordInviteJoin = (join: invites.InviteJoinRecord) => invites.recordInviteJoin(this.ctx, join);
+  closeInviteJoin = (guildId: string, memberId: string, leftAt: number) =>
+    invites.closeInviteJoin(this.ctx, guildId, memberId, leftAt);
+  listInviteJoins = (guildId: string) => invites.listInviteJoins(this.ctx, guildId);
+  recentInviteJoins = (guildId: string, limit: number) =>
+    invites.recentInviteJoins(this.ctx, guildId, limit);
 
   // ---- 読み上げ・辞書・監査（readaloud） ----
   getReadAloudSettings = (scope: string, scopeId: string) =>

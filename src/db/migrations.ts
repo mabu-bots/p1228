@@ -43,4 +43,8 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 7,
     sql: "-- ===== 信頼モデルのリスト =====\n-- trusted_guilds: 既定の信頼済みギルド（夜凪）に加えて、オーナーが\n-- 信頼済みにしたギルドを保持する。ここに無いギルドは未信頼\n-- （監視下）として扱う。\nCREATE TABLE IF NOT EXISTS trusted_guilds (\n    guild_id TEXT PRIMARY KEY,\n    added_by TEXT NOT NULL DEFAULT '',\n    created_at TEXT NOT NULL\n);\n\n-- blocked_guilds: オーナーが退出を決めたギルド。再追加されても\n-- 各 Bot が即時に退出する。\nCREATE TABLE IF NOT EXISTS blocked_guilds (\n    guild_id TEXT PRIMARY KEY,\n    reason TEXT NOT NULL DEFAULT '',\n    added_by TEXT NOT NULL DEFAULT '',\n    created_at TEXT NOT NULL\n);\n",
   },
+  {
+    version: 8,
+    sql: "-- ===== 招待リンクの追跡 =====\n-- invite_links: メンバーが生成した専用招待リンクの対応表。\n-- Discord 上の作成者は Bot になるため、「誰のリンクか」はここで引く。\n-- 1人1件の運用はアクセサ側の検索（owner 検索）で担保する。\nCREATE TABLE IF NOT EXISTS invite_links (\n    guild_id TEXT NOT NULL,\n    code TEXT NOT NULL,\n    owner_id TEXT NOT NULL,\n    channel_id TEXT NOT NULL,\n    created_at TEXT NOT NULL,\n    PRIMARY KEY (guild_id, code)\n);\nCREATE INDEX IF NOT EXISTS idx_invite_links_owner ON invite_links(guild_id, owner_id);\n\n-- invite_joins: 招待経由の参加記録。使われたリンクや招待者が\n-- 判定できなかった場合は code / inviter_id が NULL になる。\n-- left_at が NULL の間はサーバーに在籍中として扱う。\nCREATE TABLE IF NOT EXISTS invite_joins (\n    join_id TEXT PRIMARY KEY,\n    guild_id TEXT NOT NULL,\n    member_id TEXT NOT NULL,\n    code TEXT,\n    inviter_id TEXT,\n    joined_at TEXT NOT NULL,\n    left_at TEXT\n);\nCREATE INDEX IF NOT EXISTS idx_invite_joins_guild ON invite_joins(guild_id, joined_at);\nCREATE INDEX IF NOT EXISTS idx_invite_joins_inviter ON invite_joins(guild_id, inviter_id);\n",
+  },
 ];
