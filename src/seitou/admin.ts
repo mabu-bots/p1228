@@ -19,6 +19,7 @@ import { getSetting } from "./settings.js";
 import { errorMessage } from "./shared.js";
 import { formatAutoRoleSettings, normalizeAutoRole, type AutoRoleSettings } from "./autorole.js";
 import { voiceLogSettingKey } from "./voice-log.js";
+import { threadLogSettingKey } from "./thread-log.js";
 import { moveSticky } from "./sticky.js";
 import { sendLog } from "./log.js";
 import { replyEphemeral } from "./reply.js";
@@ -183,7 +184,9 @@ function handleLogs(
 ): string | null {
   const eventType = interaction.options.getString("event", true);
   const targetId = interaction.options.getString("target_id") ?? "";
-  const key = voiceLogSettingKey(eventType, targetId);
+  const key = eventType.startsWith("thread")
+    ? threadLogSettingKey(eventType, targetId)
+    : voiceLogSettingKey(eventType, targetId);
   if (key === "") return null;
   if (sub === "disable") {
     deps.settings.set(guildId, `log.${key}`, null);
@@ -191,6 +194,9 @@ function handleLogs(
   }
   const channel = interaction.options.getChannel("channel", true);
   deps.settings.set(guildId, `log.${key}`, channel.id);
+  if (eventType.startsWith("thread")) {
+    return "ログ送信先を設定しました。スレッド作成はカテゴリー別設定が全体設定より優先されます。";
+  }
   return "ログ送信先を設定しました。VCはチャンネル別設定がカテゴリー別設定より優先されます。";
 }
 

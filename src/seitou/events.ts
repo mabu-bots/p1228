@@ -17,6 +17,7 @@ import {
   type Message,
   type PartialGuildMember,
   type PartialMessage,
+  type AnyThreadChannel,
   type VoiceState,
 } from "discord.js";
 import { execLog, logger } from "../logger.js";
@@ -25,6 +26,7 @@ import { getSetting, type StarSettingsMap } from "./settings.js";
 import { errorMessage, formatMemberMessage } from "./shared.js";
 import { resolveAutoRoleId } from "./autorole.js";
 import { resolveVoiceLogChannel, type VoiceLogKind } from "./voice-log.js";
+import { buildThreadCreateLog, resolveThreadLogChannel } from "./thread-log.js";
 import { gameConfigOf } from "./game.js";
 import { moveSticky } from "./sticky.js";
 import { sendLog } from "./log.js";
@@ -323,6 +325,64 @@ async function handleVoiceStateUpdate(
 }
 
 // ------------------------------------------
+// スレッドイベント
+// ------------------------------------------
+
+// スレッド作成ログを送る。新規作成時のみ対象とし、送信先は
+// カテゴリー別 → 全体の優先順で1件だけに送る（thread-log.ts）。
+// フォーラム投稿として作られたスレッドも ThreadCreate で届くため
+// 同じ経路で扱える。
+async function handleThreadCreate(
+  deps: SeitouDeps,
+  thread: AnyThreadChannel,
+  newlyCreated: boolean,
+): Promise<void> {
+  if (!newlyCreated) return;
+  const guildId = thread.guildId;
+  if (!guildId) return;
+  const parentId = thread.parentId ?? "";
+
+  // カテゴリーの解決: 親チャンネルの parentId から引く。
+  // channelParents は VC 専用の追跡のためテキスト/フォーラムの親は
+  // 通常入っていないので、Discord 側の親チャンネル情報を正とする
+  // （キャッシュに無ければ取得を試みる）。
+  let parentChannel: {
+    parentId?: string | null;
+    parent?: { id: string; name: string } | null;
+  } | null = thread.parent ?? null;
+  if ((!parentChannel || !parentChannel.parentId) && parentId) {
+    try {
+      const fetched = await deps.client.channels.fetch(parentId);
+      if (fetched && "parentId" in fetched) {
+        parentChannel = fetched as typeof parentChannel;
+      }
+    } catch {
+      // 親チャンネルが引けない場合はカテゴリー不明として全体用へ送る。
+    }
+  }
+  const categoryId =
+    parentChannel?.parentId ??
+    (parentId ? (deps.state.channelParents.get(SeitouState.key(guildId, parentId)) ?? "") : "");
+  const categoryName = parentChannel?.parent?.name ?? "";
+
+  const settings = deps.settings.getAll(guildId);
+  const logChannel = resolveThreadLogChannel(settings, categoryId);
+  if (!logChannel) return;
+  await sendChannelMessage(
+    deps.client,
+    logChannel,
+    buildThreadCreateLog({
+      threadId: thread.id,
+      threadName: thread.name,
+      parentChannelId: parentId,
+      ownerId: thread.ownerId ?? "",
+      categoryId,
+      categoryName,
+    }),
+  );
+}
+
+// ------------------------------------------
 // メッセージイベント
 // ------------------------------------------
 
@@ -500,6 +560,9 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
   });
   client.on(Events.VoiceStateUpdate, (oldState, newState) => {
     guard("VOICE_STATE_UPDATE", () => handleVoiceStateUpdate(deps, oldState, newState));
+  });
+  client.on(Events.ThreadCreate, (thread, newlyCreated) => {
+    guard("THREAD_CREATE", () => handleThreadCreate(deps, thread, newlyCreated));
   });
   client.on(Events.MessageCreate, (message) => {
     guard("MESSAGE_CREATE", () => handleMessageCreate(deps, message));

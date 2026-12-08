@@ -126,13 +126,15 @@ test("welcome set: チャンネル（テキストのみ）と本文（最大1,00
   assert.equal(message.max_length, 1000);
 });
 
-test("logs: 種別の選択肢は13件で set / disable 共通", () => {
+test("logs: 種別の選択肢は15件で set / disable 共通", () => {
   for (const subName of ["set", "disable"]) {
     const sub = subcommands(byName.get("logs")!).find((item) => item.name === subName)!;
     const event = sub.options!.find((option) => option.name === "event")!;
-    assert.equal(event.choices!.length, 13);
+    assert.equal(event.choices!.length, 15);
     assert.equal(event.choices![0]!.value, "message_edit");
     assert.equal(event.choices![12]!.value, "voice_channel");
+    assert.equal(event.choices![13]!.value, "thread");
+    assert.equal(event.choices![14]!.value, "thread_category");
   }
 });
 

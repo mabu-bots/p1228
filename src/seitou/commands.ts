@@ -138,6 +138,8 @@ const logEventChoices = [
   { name: "VCカテゴリー別（入室）", value: "voice_category_join" },
   { name: "VCカテゴリー別（退出）", value: "voice_category_leave" },
   { name: "VCチャンネル別", value: "voice_channel" },
+  { name: "スレッド作成（全体）", value: "thread" },
+  { name: "スレッド作成（カテゴリー別）", value: "thread_category" },
 ] as const;
 
 const logs = new SlashCommandBuilder()
@@ -164,7 +166,7 @@ const logs = new SlashCommandBuilder()
       .addStringOption((option) =>
         option
           .setName("target_id")
-          .setDescription("VCのカテゴリーIDまたはチャンネルID（VC種別の場合）"),
+          .setDescription("カテゴリーIDまたはチャンネルID（VC・スレッド種別の場合）"),
       ),
   )
   .addSubcommand((sub: Sub) =>
@@ -181,7 +183,7 @@ const logs = new SlashCommandBuilder()
       .addStringOption((option) =>
         option
           .setName("target_id")
-          .setDescription("VCのカテゴリーIDまたはチャンネルID（VC種別の場合）"),
+          .setDescription("カテゴリーIDまたはチャンネルID（VC・スレッド種別の場合）"),
       ),
   );
 
