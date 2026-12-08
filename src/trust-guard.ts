@@ -39,6 +39,11 @@ export function installBlockedGuildGuard(args: {
     void leaveIfBlocked(guild);
   });
   client.once(Events.ClientReady, () => {
+    // 起動直後にも1回走査する（GuildCreate が起動時に届かない
+    // 場合でも、参加済みの登録ギルドから退出できるように）。
+    for (const guild of client.guilds.cache.values()) {
+      void leaveIfBlocked(guild);
+    }
     const timer = setInterval(() => {
       for (const guild of client.guilds.cache.values()) {
         void leaveIfBlocked(guild);

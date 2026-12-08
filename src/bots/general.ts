@@ -13,7 +13,7 @@ import { HealthMonitor } from "../health.js";
 import { PresenceCycle } from "../presence.js";
 import { StarSettings } from "../seitou/settings.js";
 import { SeitouState } from "../seitou/state.js";
-import { registerSeitouEvents } from "../seitou/events.js";
+import { handleGeneralGuildCreate, registerSeitouEvents } from "../seitou/events.js";
 import { buildSeitouCommands } from "../seitou/commands.js";
 import type { SeitouDeps } from "../seitou/deps.js";
 import { installBlockedGuildGuard } from "../trust-guard.js";
@@ -89,6 +89,18 @@ export async function startGeneralBot(config: Config): Promise<Client> {
         });
       }
     })();
+    // 起動時に GuildCreate が届かない場合に備え、参加中の全ギルドへ
+    // 信頼モデル処理（記録・専用コマンド登録の同期）を一度通す。
+    // 参加時刻が古い既存ギルドは新規追加レポートの対象にならない。
+    for (const guild of readyClient.guilds.cache.values()) {
+      void handleGeneralGuildCreate(deps, guild).catch((error: unknown) => {
+        logger.error("guild_trust_ready_sync_failed", {
+          bot_id: "general",
+          guild_id: guild.id,
+          error: errorMessage(error),
+        });
+      });
+    }
   });
 
   await client.login(config.bots.general.token ?? undefined);

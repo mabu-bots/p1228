@@ -502,7 +502,7 @@ async function handleMessageDelete(
 // コマンド（/features とハニーポット）の登録を信頼状態へ合わせる。
 // GuildCreate は起動時にも既存ギルド分が届くため、新規追加の
 // 判定は「DB に記録が無い」かつ「参加時刻が直近」の両方で行う。
-async function handleGeneralGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> {
+export async function handleGeneralGuildCreate(deps: SeitouDeps, guild: Guild): Promise<void> {
   const snapshot = snapshotFromGuild(guild);
   if (deps.store.isBlockedGuild(guild.id)) {
     await notifyOps({
