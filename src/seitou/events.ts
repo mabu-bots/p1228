@@ -17,6 +17,7 @@ import {
   type Message,
   type PartialGuildMember,
   type PartialMessage,
+  type TextChannel,
   type AnyThreadChannel,
   type VoiceState,
 } from "discord.js";
@@ -38,6 +39,7 @@ import {
   buildMessageEditLogEmbed,
   flattenAttachments,
   flattenEmbeds,
+  shouldLogMessageEdit,
 } from "./message-cache.js";
 import { dispatchBackstageCommand, dispatchCommand } from "./dispatcher.js";
 import { notifyOps, snapshotFromGuild } from "./ops-notify.js";
@@ -435,11 +437,10 @@ async function repostSticky(deps: SeitouDeps, guildId: string, channelId: string
   deps.store.updateStickyMessageId(guildId, channelId, "", sent.id);
 }
 
-async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<void> {
-  const guildId = message.guildId;
-  if (!guildId || !message.author?.id) return;
-  // 削除・編集ログに本文を付けるため、Bot の投稿も含めて直近分を
-  // キャッシュする（有界・永続化なし。message-cache.ts 参照）。
+// 削除・編集ログに本文を付けるため、メッセージをキャッシュへ
+// 記録する（Bot の投稿も含む。有界・永続化なし）。
+function putMessageToCache(deps: SeitouDeps, guildId: string, message: Message): void {
+  if (!message.author?.id) return;
   deps.state.messageCache.put({
     guildId,
     channelId: message.channelId,
@@ -451,6 +452,50 @@ async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<
     attachmentsText: flattenAttachments([...(message.attachments?.values() ?? [])]),
     attachmentCount: message.attachments?.size ?? 0,
   });
+}
+
+// 起動時のキャッシュ補完。キャッシュはインメモリのため、
+// 再起動すると再起動前の投稿が「キャッシュにありません」に
+// なる。これを埋めるため、GuildCreate（起動時にも全ギルド分が
+// 届く）でテキスト系チャンネルの直近分を取り直す。保持方針
+// （有界・永続化なし）は変えず、取得はチャンネルごとに失敗を
+// 許容する。
+const BACKFILL_CHANNEL_TYPES: ReadonlySet<ChannelType> = new Set([
+  ChannelType.GuildText,
+  ChannelType.GuildAnnouncement,
+  ChannelType.PublicThread,
+  ChannelType.PrivateThread,
+  ChannelType.AnnouncementThread,
+]);
+const BACKFILL_PER_CHANNEL = 50;
+
+async function backfillMessageCache(deps: SeitouDeps, guild: Guild): Promise<void> {
+  const fetched: Message[] = [];
+  for (const channel of guild.channels.cache.values()) {
+    if (!BACKFILL_CHANNEL_TYPES.has(channel.type)) continue;
+    try {
+      const messages = await (channel as unknown as TextChannel).messages.fetch({
+        limit: BACKFILL_PER_CHANNEL,
+      });
+      fetched.push(...messages.values());
+    } catch (error) {
+      logger.warn("message_cache_backfill_channel_failed", {
+        guild_id: guild.id,
+        channel_id: channel.id,
+        error: errorMessage(error),
+      });
+    }
+  }
+  // 古い順に入れて、容量超過時は新しい投稿が残るようにする。
+  fetched.sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+  for (const message of fetched) putMessageToCache(deps, guild.id, message);
+  logger.info("message_cache_backfilled", { guild_id: guild.id, count: fetched.length });
+}
+
+async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<void> {
+  const guildId = message.guildId;
+  if (!guildId || !message.author?.id) return;
+  putMessageToCache(deps, guildId, message);
   if (message.author.bot) return;
   const settings = deps.settings.getAll(guildId);
   // メッセージ報酬（冪等性は台帳の event_key が担保する）。
@@ -489,15 +534,19 @@ async function handleMessageUpdate(
     afterContent === null && afterEmbedsText === null
       ? null
       : { content: afterContent ?? "", embedsText: afterEmbedsText ?? "" };
-  await sendLogEmbed(
-    deps,
-    settings,
-    "message_edit",
-    buildMessageEditLogEmbed(before, after, {
-      channelId: newMessage.channelId,
-      messageId: newMessage.id,
-    }),
-  );
+  // リンク展開などの自動更新や、内容が変わっていない更新は
+  // 編集ログに出さない（キャッシュの追随だけ行う）。
+  if (shouldLogMessageEdit(before, after, newMessage.editedTimestamp ?? null)) {
+    await sendLogEmbed(
+      deps,
+      settings,
+      "message_edit",
+      buildMessageEditLogEmbed(before, after, {
+        channelId: newMessage.channelId,
+        messageId: newMessage.id,
+      }),
+    );
+  }
   // 次の編集・削除に備えて、キャッシュを編集後の本文へ更新する。
   if (after !== null) {
     if (before) {
@@ -641,6 +690,10 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
   // 包み、トラッカー側の失敗が既存処理へ影響しないようにする。
   client.on(Events.GuildCreate, (guild) => {
     guard("INVITE_SYNC", () => inviteTracker.syncGuild(guild));
+  });
+  // メッセージキャッシュの起動時補完も同様に分けて包む。
+  client.on(Events.GuildCreate, (guild) => {
+    guard("MESSAGE_CACHE_BACKFILL", () => backfillMessageCache(deps, guild));
   });
   client.on(Events.GuildDelete, (guild) => {
     state.clearGuild(guild.id);

@@ -293,6 +293,28 @@ export function buildMessageDeleteLogEmbed(
   return { title: "メッセージ削除", color: LOG_COLORS.red, fields };
 }
 
+// 編集ログを出すべき更新かどうか。editedTimestamp が無い更新は
+// 利用者の編集ではなく、リンク展開（Embed の後付け）やピン留め
+// 状態の変化といった Discord 側の自動更新なので記録しない。
+// 本文と Embed の両方がキャッシュと同一の更新も、変更として
+// 記録しない（自動更新の取りこぼし対策の二重化）。
+export function shouldLogMessageEdit(
+  before: CachedMessage | null,
+  after: { content: string; embedsText: string } | null,
+  editedTimestamp: number | null,
+): boolean {
+  if (editedTimestamp === null) return false;
+  if (
+    before &&
+    after &&
+    before.content === after.content &&
+    before.embedsText === after.embedsText
+  ) {
+    return false;
+  }
+  return true;
+}
+
 // 編集ログの Embed。変更前はキャッシュ、変更後はイベントから
 // 得られた本文＋Embed（得られなければその旨）を使う。
 export function buildMessageEditLogEmbed(
