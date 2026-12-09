@@ -21,7 +21,7 @@ import { formatAutoRoleSettings, normalizeAutoRole, type AutoRoleSettings } from
 import { voiceLogSettingKey } from "./voice-log.js";
 import { threadLogSettingKey } from "./thread-log.js";
 import { moveSticky } from "./sticky.js";
-import { sendLog } from "./log.js";
+import { LOG_COLORS, sendLogEmbed } from "./log.js";
 import { replyEphemeral } from "./reply.js";
 import {
   addGuildRole,
@@ -320,12 +320,11 @@ export async function handleRolePanelButton(
       user_id: userId,
       event_id: interaction.id,
     });
-    await sendLog(
-      deps,
-      settings,
-      "autorole_refused",
-      `ブラックリスト対象者のロールパネル操作を拒否しました (\`${userId}\`)`,
-    );
+    await sendLogEmbed(deps, settings, "autorole_refused", {
+      title: "ロールパネル操作を拒否",
+      color: LOG_COLORS.red,
+      description: `ブラックリスト対象者のロールパネル操作を拒否しました (\`${userId}\`)`,
+    });
     await interaction.reply({
       content: "このサーバーではロールを付与できません。",
       flags: MessageFlags.Ephemeral,

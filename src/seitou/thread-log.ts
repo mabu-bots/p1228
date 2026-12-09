@@ -5,6 +5,7 @@
 // 送信先をカテゴリー別に解決する。Discord 非依存の純粋ロジック。
 
 import { getSetting, type StarSettingsMap } from "./settings.js";
+import { LOG_COLORS, type LogEmbedSpec } from "./log.js";
 
 // ------------------------------------------
 // 種別から設定キーへの対応
@@ -51,18 +52,22 @@ export interface ThreadCreateLogInput {
   categoryName?: string;
 }
 
-// スレッド作成ログの本文を作る。スレッド名・親チャンネル・作成者・
-// カテゴリーを含める。カテゴリー不明時はその旨を明記する。
-export function buildThreadCreateLog(input: ThreadCreateLogInput): string {
+// スレッド作成ログの Embed を作る。スレッド名・親チャンネル・
+// 作成者・カテゴリーを含める。カテゴリー不明時はその旨を明記する。
+export function buildThreadCreateLogEmbed(input: ThreadCreateLogInput): LogEmbedSpec {
   const category = input.categoryId
     ? `<#${input.categoryId}>${input.categoryName ? `（${input.categoryName}）` : ""}`
     : "不明";
   const owner = input.ownerId ? `<@${input.ownerId}>` : "不明";
   const parent = input.parentChannelId ? `<#${input.parentChannelId}>` : "不明";
-  return [
-    `スレッド作成: <#${input.threadId}>「${input.threadName}」`,
-    `親チャンネル: ${parent}`,
-    `作成者: ${owner}`,
-    `カテゴリー: ${category}`,
-  ].join("\n");
+  return {
+    title: "スレッド作成",
+    color: LOG_COLORS.blue,
+    fields: [
+      { name: "スレッド", value: `<#${input.threadId}>「${input.threadName}」` },
+      { name: "親チャンネル", value: parent },
+      { name: "作成者", value: owner },
+      { name: "カテゴリー", value: category },
+    ],
+  };
 }

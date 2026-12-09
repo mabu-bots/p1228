@@ -8,11 +8,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MessageCache,
-  buildBulkDeleteLog,
-  buildMessageDeleteLog,
-  buildMessageEditLog,
+  bodyTextOf,
+  buildBulkDeleteLogEmbed,
+  buildMessageDeleteLogEmbed,
+  buildMessageEditLogEmbed,
   excerptContent,
+  flattenEmbeds,
 } from "../src/seitou/message-cache.js";
+import type { LogEmbedSpec } from "../src/seitou/log.js";
+
+// Embed のフィールド値を名前で引く（無ければ空文字）。
+function fieldValue(spec: LogEmbedSpec, name: string): string {
+  return spec.fields?.find((field) => field.name === name)?.value ?? "";
+}
 
 function entry(overrides: Partial<Parameters<MessageCache["put"]>[0]> = {}) {
   return {
@@ -102,49 +110,116 @@ test("excerptContent: 空本文と長い本文の扱い", () => {
   assert.equal(Array.from(long).length, 501);
 });
 
-test("buildMessageDeleteLog: キャッシュ有無で本文の付き方が変わる", () => {
+test("flattenEmbeds: タイトル・本文・フィールド・フッターを平文化する", () => {
+  const text = flattenEmbeds([
+    {
+      author: { name: "サーバーお知らせ" },
+      title: "【テスト】お知らせ",
+      description: "説明文",
+      fields: [
+        { name: "発生日時", value: "2026年12月9日 13:12" },
+        { name: "対応状況", value: "復旧作業中" },
+      ],
+      footer: { text: "自動お知らせ" },
+    },
+    {},
+    { title: null, description: null, fields: [] },
+  ]);
+  assert.equal(
+    text,
+    [
+      "サーバーお知らせ",
+      "【テスト】お知らせ",
+      "説明文",
+      "発生日時: 2026年12月9日 13:12",
+      "対応状況: 復旧作業中",
+      "自動お知らせ",
+    ].join("\n"),
+  );
+  assert.equal(flattenEmbeds([]), "");
+});
+
+test("bodyTextOf: 本文と Embed 平文を連結し、空は落とす", () => {
+  assert.equal(bodyTextOf("本文", "埋め込み"), "本文\n埋め込み");
+  assert.equal(bodyTextOf("", "埋め込み"), "埋め込み");
+  assert.equal(bodyTextOf("本文", ""), "本文");
+  assert.equal(bodyTextOf("", ""), "");
+});
+
+test("put: Embed 平文も切り詰めて保持する", () => {
+  const cache = new MessageCache({ maxContentLength: 5 });
+  cache.put(entry({ content: "", embedsText: "あいうえおかき" }));
+  assert.equal(cache.get("g1", "c1", "m1")?.embedsText, "あいうえお");
+});
+
+test("buildMessageDeleteLogEmbed: キャッシュ有無で本文の付き方が変わる", () => {
   const cache = new MessageCache();
   cache.put(entry({ attachmentCount: 2 }));
-  const withCache = buildMessageDeleteLog(cache.get("g1", "c1", "m1"), {
+  const withCache = buildMessageDeleteLogEmbed(cache.get("g1", "c1", "m1"), {
     channelId: "c1",
     messageId: "m1",
   });
-  assert.match(withCache, /メッセージ削除: <#c1> \/ `m1`/);
-  assert.match(withCache, /投稿者: <@u1> \(名前\)/);
-  assert.match(withCache, /本文: こんにちは/);
-  assert.match(withCache, /添付: 2件/);
+  assert.equal(withCache.title, "メッセージ削除");
+  assert.equal(fieldValue(withCache, "チャンネル"), "<#c1>");
+  assert.equal(fieldValue(withCache, "メッセージID"), "`m1`");
+  assert.equal(fieldValue(withCache, "投稿者"), "<@u1> (名前)");
+  assert.equal(fieldValue(withCache, "本文"), "こんにちは");
+  assert.equal(fieldValue(withCache, "添付"), "2件");
 
-  const without = buildMessageDeleteLog(null, { channelId: "c1", messageId: "m9" });
-  assert.match(without, /本文: （キャッシュにありません）/);
+  const without = buildMessageDeleteLogEmbed(null, { channelId: "c1", messageId: "m9" });
+  assert.equal(fieldValue(without, "本文"), "（キャッシュにありません）");
 });
 
-test("buildMessageEditLog: 変更前後の本文を並べる", () => {
+test("buildMessageDeleteLogEmbed: Embed だけの投稿は本文に Embed の中身が残る", () => {
+  const cache = new MessageCache();
+  cache.put(
+    entry({
+      content: "",
+      embedsText: flattenEmbeds([
+        { title: "【テスト】お知らせ形式の確認", fields: [{ name: "対応状況", value: "確認用" }] },
+      ]),
+    }),
+  );
+  const spec = buildMessageDeleteLogEmbed(cache.get("g1", "c1", "m1"), {
+    channelId: "c1",
+    messageId: "m1",
+  });
+  const body = fieldValue(spec, "本文");
+  assert.notEqual(body, "（本文なし）");
+  assert.match(body, /【テスト】お知らせ形式の確認/);
+  assert.match(body, /対応状況: 確認用/);
+});
+
+test("buildMessageEditLogEmbed: 変更前後の本文を並べる", () => {
   const cache = new MessageCache();
   cache.put(entry({ content: "編集前" }));
-  const log = buildMessageEditLog(cache.get("g1", "c1", "m1"), "編集後", {
-    channelId: "c1",
-    messageId: "m1",
-  });
-  assert.match(log, /変更前: 編集前/);
-  assert.match(log, /変更後: 編集後/);
+  const log = buildMessageEditLogEmbed(
+    cache.get("g1", "c1", "m1"),
+    { content: "編集後", embedsText: "" },
+    { channelId: "c1", messageId: "m1" },
+  );
+  assert.equal(fieldValue(log, "変更前"), "編集前");
+  assert.equal(fieldValue(log, "変更後"), "編集後");
 
-  const unknown = buildMessageEditLog(null, null, { channelId: "c1", messageId: "m2" });
-  assert.match(unknown, /変更前: （キャッシュにありません）/);
-  assert.match(unknown, /変更後: （取得できませんでした）/);
+  const unknown = buildMessageEditLogEmbed(null, null, { channelId: "c1", messageId: "m2" });
+  assert.equal(fieldValue(unknown, "変更前"), "（キャッシュにありません）");
+  assert.equal(fieldValue(unknown, "変更後"), "（取得できませんでした）");
 });
 
-test("buildBulkDeleteLog: 件数とキャッシュ分の要約、上限を超えたら残数を添える", () => {
+test("buildBulkDeleteLogEmbed: 件数とキャッシュ分の要約、上限を超えたら残数を添える", () => {
   const cache = new MessageCache();
   for (let i = 1; i <= 7; i++) {
     cache.put(entry({ messageId: `m${i}`, content: `本文${i}` }));
   }
   const entries = cache.listByIds("g1", "c1", ["m1", "m2", "m3", "m4", "m5", "m6", "m7"]);
-  const log = buildBulkDeleteLog(entries, { channelId: "c1", total: 10 });
-  assert.match(log, /^10件のメッセージを一括削除: <#c1>/);
-  assert.match(log, /- <@u1>: 本文1/);
-  assert.match(log, /ほか 2 件（キャッシュ分）/);
-  assert.equal(
-    buildBulkDeleteLog([], { channelId: "c1", total: 3 }),
-    "3件のメッセージを一括削除: <#c1>",
-  );
+  const spec = buildBulkDeleteLogEmbed(entries, { channelId: "c1", total: 10 });
+  assert.equal(spec.title, "メッセージ一括削除");
+  assert.equal(fieldValue(spec, "件数"), "10件");
+  const samples = fieldValue(spec, "本文（キャッシュ分）");
+  assert.match(samples, /- <@u1>: 本文1/);
+  assert.match(samples, /ほか 2 件（キャッシュ分）/);
+
+  const empty = buildBulkDeleteLogEmbed([], { channelId: "c1", total: 3 });
+  assert.equal(fieldValue(empty, "件数"), "3件");
+  assert.equal(fieldValue(empty, "本文（キャッシュ分）"), "");
 });
