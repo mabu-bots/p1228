@@ -390,9 +390,25 @@ const vcAuto = new SlashCommandBuilder()
       .addChannelOption((option) =>
         option
           .setName("category")
-          .setDescription("一時VCの生成先カテゴリー")
-          .setRequired(true)
+          .setDescription("一時VCの生成先カテゴリー（省略時はロビーの親カテゴリー）")
+          .setRequired(false)
           .addChannelTypes(ChannelType.GuildCategory),
+      )
+      .addStringOption((option) =>
+        option
+          .setName("mode")
+          .setDescription("命名方式（省略時はユーザー名方式）")
+          .setRequired(false)
+          .addChoices(
+            { name: "ユーザー名方式（従来）", value: "username" },
+            { name: "採番方式（〇〇の宴・壱…）", value: "numbered" },
+          ),
+      )
+      .addStringOption((option) =>
+        option
+          .setName("base")
+          .setDescription("採番方式のベース名（ロビー名が「〇〇の門」でない場合に指定）")
+          .setRequired(false),
       ),
   )
   .addSubcommand((sub: Sub) =>

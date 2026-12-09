@@ -204,6 +204,20 @@ test("vc-auto set: ロビーは音声/ステージ、生成先はカテゴリー
   assert.deepEqual(lobby.channel_types, [2, 13]);
   const category = set.options!.find((option) => option.name === "category")!;
   assert.deepEqual(category.channel_types, [4]);
+  // カテゴリーは省略可（ロビーの親カテゴリーで代用する）。
+  assert.equal(category.required, false);
+});
+
+test("vc-auto set: 命名方式の選択肢とベース名オプションがある", () => {
+  const set = subcommands(byName.get("vc-auto")!).find((sub) => sub.name === "set")!;
+  const mode = set.options!.find((option) => option.name === "mode")!;
+  assert.equal(mode.required, false);
+  assert.deepEqual(
+    (mode.choices ?? []).map((choice) => choice.value),
+    ["username", "numbered"],
+  );
+  const base = set.options!.find((option) => option.name === "base")!;
+  assert.equal(base.required, false);
 });
 
 test("ticket panel: 記録先フォーラムは任意でフォーラム種別のみ", () => {

@@ -172,6 +172,44 @@ export async function createGuildChannel(
   return { id: created.id };
 }
 
+// カテゴリーを作成する。
+export async function createGuildCategory(
+  client: Client,
+  guildId: string,
+  name: string,
+): Promise<{ id: string }> {
+  const guild = await fetchGuild(client, guildId);
+  const created = await guild.channels.create({ name, type: ChannelType.GuildCategory });
+  return { id: created.id };
+}
+
+// 名前でカテゴリーを探す（無ければ null）。キャッシュが不完全な
+// 場合に備え、チャンネル一覧を取り直してから探す。
+export async function findGuildCategoryByName(
+  client: Client,
+  guildId: string,
+  name: string,
+): Promise<{ id: string } | null> {
+  const guild = await fetchGuild(client, guildId);
+  const channels = await guild.channels.fetch();
+  for (const channel of channels.values()) {
+    if (channel && channel.type === ChannelType.GuildCategory && channel.name === name) {
+      return { id: channel.id };
+    }
+  }
+  return null;
+}
+
+// チャンネルが現存するカテゴリーかどうか（削除済み・種別違いは false）。
+export async function isGuildCategoryChannel(client: Client, channelId: string): Promise<boolean> {
+  try {
+    const channel = await client.channels.fetch(channelId);
+    return channel !== null && channel.type === ChannelType.GuildCategory;
+  } catch {
+    return false;
+  }
+}
+
 // チャンネルを削除する。
 export async function deleteGuildChannel(client: Client, channelId: string): Promise<void> {
   const channel = await client.channels.fetch(channelId);
