@@ -13,7 +13,9 @@ import {
   buildMessageDeleteLogEmbed,
   buildMessageEditLogEmbed,
   excerptContent,
+  flattenAttachments,
   flattenEmbeds,
+  formatBytes,
 } from "../src/seitou/message-cache.js";
 import type { LogEmbedSpec } from "../src/seitou/log.js";
 
@@ -190,6 +192,47 @@ test("buildMessageDeleteLogEmbed: Embed だけの投稿は本文に Embed の中
   assert.match(body, /対応状況: 確認用/);
 });
 
+test("flattenAttachments: ファイル名・種類・大きさ・URL を平文化する", () => {
+  assert.equal(formatBytes(500), "500B");
+  assert.equal(formatBytes(2048), "2.0KB");
+  assert.equal(formatBytes(3 * 1024 * 1024), "3.0MB");
+  const text = flattenAttachments([
+    { name: "画像.png", url: "https://example.invalid/a.png", contentType: "image/png", size: 2048 },
+    { name: "文書.pdf", url: "https://example.invalid/b.pdf", contentType: null, size: null },
+  ]);
+  assert.equal(
+    text,
+    [
+      "画像.png (image/png, 2.0KB)",
+      "https://example.invalid/a.png",
+      "文書.pdf",
+      "https://example.invalid/b.pdf",
+    ].join("\n"),
+  );
+  assert.equal(flattenAttachments([]), "");
+});
+
+test("buildMessageDeleteLogEmbed: ファイルだけの投稿は添付欄に明細が残る", () => {
+  const cache = new MessageCache();
+  cache.put(
+    entry({
+      content: "",
+      attachmentsText: flattenAttachments([
+        { name: "写真.jpg", url: "https://example.invalid/p.jpg", contentType: "image/jpeg", size: 10240 },
+      ]),
+      attachmentCount: 1,
+    }),
+  );
+  const spec = buildMessageDeleteLogEmbed(cache.get("g1", "c1", "m1"), {
+    channelId: "c1",
+    messageId: "m1",
+  });
+  assert.equal(fieldValue(spec, "本文"), "（本文なし）");
+  const files = fieldValue(spec, "添付");
+  assert.match(files, /写真\.jpg \(image\/jpeg, 10\.0KB\)/);
+  assert.match(files, /https:\/\/example\.invalid\/p\.jpg/);
+});
+
 test("buildMessageEditLogEmbed: 変更前後の本文を並べる", () => {
   const cache = new MessageCache();
   cache.put(entry({ content: "編集前" }));
@@ -222,4 +265,21 @@ test("buildBulkDeleteLogEmbed: 件数とキャッシュ分の要約、上限を�
   const empty = buildBulkDeleteLogEmbed([], { channelId: "c1", total: 3 });
   assert.equal(fieldValue(empty, "件数"), "3件");
   assert.equal(fieldValue(empty, "本文（キャッシュ分）"), "");
+});
+
+test("buildBulkDeleteLogEmbed: ファイルだけの投稿は要約にファイル名が出る", () => {
+  const cache = new MessageCache();
+  cache.put(
+    entry({
+      messageId: "mf",
+      content: "",
+      attachmentsText: flattenAttachments([
+        { name: "動画.mp4", url: "https://example.invalid/v.mp4", contentType: "video/mp4", size: 1024 },
+      ]),
+      attachmentCount: 1,
+    }),
+  );
+  const entries = cache.listByIds("g1", "c1", ["mf"]);
+  const spec = buildBulkDeleteLogEmbed(entries, { channelId: "c1", total: 1 });
+  assert.match(fieldValue(spec, "本文（キャッシュ分）"), /動画\.mp4/);
 });
