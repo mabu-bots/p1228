@@ -36,6 +36,7 @@ import {
   buildBulkDeleteLogEmbed,
   buildMessageDeleteLogEmbed,
   buildMessageEditLogEmbed,
+  flattenAttachments,
   flattenEmbeds,
 } from "./message-cache.js";
 import { dispatchBackstageCommand, dispatchCommand } from "./dispatcher.js";
@@ -447,6 +448,7 @@ async function handleMessageCreate(deps: SeitouDeps, message: Message): Promise<
     authorName: message.author.globalName || message.author.username || message.author.id,
     content: message.content ?? "",
     embedsText: flattenEmbeds(message.embeds ?? []),
+    attachmentsText: flattenAttachments([...(message.attachments?.values() ?? [])]),
     attachmentCount: message.attachments?.size ?? 0,
   });
   if (message.author.bot) return;
@@ -516,6 +518,7 @@ async function handleMessageUpdate(
           newMessage.author.globalName || newMessage.author.username || newMessage.author.id,
         content: after.content,
         embedsText: after.embedsText,
+        attachmentsText: flattenAttachments([...(newMessage.attachments?.values() ?? [])]),
         attachmentCount: newMessage.attachments?.size ?? 0,
       });
     }

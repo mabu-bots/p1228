@@ -12,7 +12,9 @@
 // 本文テキストが空で Embed だけの投稿（Webhook や Bot の
 // お知らせ等）は、Embed の中身も平文化して一緒に保持する。
 // これが無いと削除ログで「（本文なし）」となり、内容が
-// 永久に失われる（2026-12-09 の利用者指摘で追加）。
+// 永久に失われる（2026-12-09 の利用者指摘で追加）。同じ理由で、
+// ファイルだけの投稿に備えて添付の明細（ファイル名・種類・
+// 大きさ・URL）も保持する。ファイル自体は保持しない。
 
 import { truncateToCodePoints } from "./shared.js";
 import { LOG_COLORS, type LogEmbedSpec } from "./log.js";
@@ -32,6 +34,9 @@ export interface CachedMessage {
   // Embed の中身を平文化したもの（flattenEmbeds で生成し、
   // 保存時点で切り詰め済み）。Embed が無い投稿では空文字。
   embedsText: string;
+  // 添付ファイルの明細を平文化したもの（flattenAttachments で
+  // 生成し、保存時点で切り詰め済み）。ファイル自体は保持しない。
+  attachmentsText: string;
   attachmentCount: number;
   cachedAt: number;
 }
@@ -85,9 +90,10 @@ export class MessageCache {
 
   // メッセージを記録する。同キーは上書きし、最新として扱う。
   put(
-    message: Omit<CachedMessage, "content" | "embedsText" | "cachedAt"> & {
+    message: Omit<CachedMessage, "content" | "embedsText" | "attachmentsText" | "cachedAt"> & {
       content: string;
       embedsText?: string;
+      attachmentsText?: string;
     },
   ): void {
     this.pruneExpired();
@@ -101,6 +107,10 @@ export class MessageCache {
       authorName: message.authorName,
       content: truncateToCodePoints(message.content, this.maxContentLength),
       embedsText: truncateToCodePoints(message.embedsText ?? "", this.maxContentLength),
+      attachmentsText: truncateToCodePoints(
+        message.attachmentsText ?? "",
+        this.maxContentLength,
+      ),
       attachmentCount: message.attachmentCount,
       cachedAt: this.now(),
     });
@@ -214,6 +224,39 @@ export function bodyTextOf(content: string, embedsText: string): string {
   return [content, embedsText].filter((part) => part.trim() !== "").join("\n");
 }
 
+// 添付ファイルの構造化データ（discord.js の Attachment と
+// 同形の部分）。ログ保存用に必要な項目だけを構造的に受ける。
+export interface AttachmentLike {
+  name: string;
+  url?: string | null;
+  contentType?: string | null;
+  size?: number | null;
+}
+
+// バイト数を読みやすい大きさへ整える。
+export function formatBytes(size: number): string {
+  if (size < 1024) return `${size}B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)}KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)}MB`;
+}
+
+// 添付ファイル群の明細を、ログに残せる平文へ落とす。1件ごとに
+// 「ファイル名（種類, 大きさ）」と URL を並べる。URL は Discord
+// 側の署名付きで失効するため、失効後はファイル名等が手がかりに
+// なる。ファイル自体は保持しない（常時保存をしない方針どおり）。
+export function flattenAttachments(attachments: readonly AttachmentLike[]): string {
+  const blocks: string[] = [];
+  for (const attachment of attachments) {
+    const meta: string[] = [];
+    if (attachment.contentType) meta.push(attachment.contentType);
+    if (typeof attachment.size === "number") meta.push(formatBytes(attachment.size));
+    const lines = [meta.length > 0 ? `${attachment.name} (${meta.join(", ")})` : attachment.name];
+    if (attachment.url) lines.push(attachment.url);
+    blocks.push(lines.join("\n"));
+  }
+  return blocks.join("\n");
+}
+
 // 本文の抜粋を作る。空本文はその旨を示す。
 export function excerptContent(content: string): string {
   if (content.trim() === "") return "（本文なし）";
@@ -235,7 +278,15 @@ export function buildMessageDeleteLogEmbed(
   if (entry) {
     fields.push({ name: "投稿者", value: `<@${entry.authorId}> (${entry.authorName})` });
     fields.push({ name: "本文", value: excerptContent(bodyTextOf(entry.content, entry.embedsText)) });
-    if (entry.attachmentCount > 0) fields.push({ name: "添付", value: `${entry.attachmentCount}件` });
+    if (entry.attachmentCount > 0) {
+      fields.push({
+        name: "添付",
+        value:
+          entry.attachmentsText.trim() !== ""
+            ? truncateToCodePoints(entry.attachmentsText, 1000)
+            : `${entry.attachmentCount}件`,
+      });
+    }
   } else {
     fields.push({ name: "本文", value: "（キャッシュにありません）" });
   }
@@ -259,7 +310,7 @@ export function buildMessageEditLogEmbed(
   fields.push({
     name: "変更前",
     value: before
-      ? excerptContent(bodyTextOf(before.content, before.embedsText))
+      ? excerptContent(bodyTextOf(before.content, before.embedsText) || before.attachmentsText)
       : "（キャッシュにありません）",
   });
   fields.push({
@@ -287,7 +338,7 @@ export function buildBulkDeleteLogEmbed(
     const lines: string[] = [];
     for (const entry of entries.slice(0, maxSamples)) {
       lines.push(
-        `- <@${entry.authorId}>: ${truncateToCodePoints(excerptContent(bodyTextOf(entry.content, entry.embedsText)), 100)}`,
+        `- <@${entry.authorId}>: ${truncateToCodePoints(excerptContent(bodyTextOf(entry.content, entry.embedsText) || entry.attachmentsText), 100)}`,
       );
     }
     if (entries.length > maxSamples)
