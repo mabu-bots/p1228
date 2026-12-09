@@ -16,6 +16,7 @@ import {
   flattenAttachments,
   flattenEmbeds,
   formatBytes,
+  shouldLogMessageEdit,
 } from "../src/seitou/message-cache.js";
 import type { LogEmbedSpec } from "../src/seitou/log.js";
 
@@ -231,6 +232,26 @@ test("buildMessageDeleteLogEmbed: ファイルだけの投稿は添付欄に明�
   const files = fieldValue(spec, "添付");
   assert.match(files, /写真\.jpg \(image\/jpeg, 10\.0KB\)/);
   assert.match(files, /https:\/\/example\.invalid\/p\.jpg/);
+});
+
+test("shouldLogMessageEdit: 自動更新は記録せず、実際の編集だけ記録する", () => {
+  const cache = new MessageCache();
+  cache.put(entry({ content: "本文", embedsText: "" }));
+  const before = cache.get("g1", "c1", "m1");
+  // リンク展開などの自動更新（editedTimestamp なし）は記録しない
+  assert.equal(
+    shouldLogMessageEdit(before, { content: "本文", embedsText: "展開された Embed" }, null),
+    false,
+  );
+  // 内容が変わっていない更新は記録しない
+  assert.equal(shouldLogMessageEdit(before, { content: "本文", embedsText: "" }, 123), false);
+  // 本文が変わった編集は記録する
+  assert.equal(shouldLogMessageEdit(before, { content: "編集後", embedsText: "" }, 123), true);
+  // Embed だけが変わった編集も記録する
+  assert.equal(shouldLogMessageEdit(before, { content: "本文", embedsText: "新しい Embed" }, 123), true);
+  // キャッシュが無くても、編集の印があれば記録する（変更後は取得不可でも）
+  assert.equal(shouldLogMessageEdit(null, null, 123), true);
+  assert.equal(shouldLogMessageEdit(null, null, null), false);
 });
 
 test("buildMessageEditLogEmbed: 変更前後の本文を並べる", () => {
