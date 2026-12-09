@@ -670,6 +670,13 @@ Bot が無ければプロセスは正常終了する。
   ファイル自体は保持しない（常時保存をしない方針どおり）。
   URL は Discord の署名付きで失効するため、失効後はファイル名と
   種類・大きさが手がかりになる。
+- 対応3の本番反映（2026-12-09）: Issue #30 / PR #31（Rebase
+  merge、main 6c46e0e）を台1 へ反映した（スナップショット
+  /root/p1228-snapshot-20261209-logattachments.tar.gz）。
+  サーバー側テスト225件通過後、星燈・影縫を再起動して READY を
+  確認した。実地確認として、式神便りへ Webhook で画像ファイル
+  のみの投稿をして削除したところ、削除ログの添付欄に
+  「test-image.png (image/png, 70B)」と URL が残ることを確認した。
 - 本番反映（2026-12-09）: Issue #28 / PR #29（Rebase merge、
   main 595d9b6）を台1 へ反映した（スナップショット
   /root/p1228-snapshot-20261209-logembeds.tar.gz）。サーバー側
