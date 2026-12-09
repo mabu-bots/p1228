@@ -696,6 +696,14 @@ Bot が無ければプロセスは正常終了する。
   投稿の削除で再現）。Partials.Message を有効化した。あわせて
   GuildCreate が起動時に発火しないことを実測で確認したため、
   補完の起動経路を ClientReady 主体に改めた。
+- 対応4の本番反映（2026-12-09）: Issue #32 / PR #33（main
+  1cfc3c2）と続報の PR #34（main 4def916）を台1 へ反映した
+  （スナップショット /root/p1228-snapshot-20261209-loghardening
+  .tar.gz と …-logpartials.tar.gz）。サーバー側テスト226件
+  通過後、影縫を再起動して READY と message_cache_backfilled
+  （夜凪鯖で120件）を確認した。実地確認として、再起動前に
+  投稿したメッセージを再起動後に削除したところ、削除ログが
+  出力され、本文も補完キャッシュから残ることを確認した。
 - 本番反映（2026-12-09）: Issue #28 / PR #29（Rebase merge、
   main 595d9b6）を台1 へ反映した（スナップショット
   /root/p1228-snapshot-20261209-logembeds.tar.gz）。サーバー側
