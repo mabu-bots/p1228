@@ -8,10 +8,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildThreadCreateLog,
+  buildThreadCreateLogEmbed,
   resolveThreadLogChannel,
   threadLogSettingKey,
 } from "../src/seitou/thread-log.js";
+import type { LogEmbedSpec } from "../src/seitou/log.js";
+
+// Embed のフィールド値を名前で引く（無ければ空文字）。
+function fieldValue(spec: LogEmbedSpec, name: string): string {
+  return spec.fields?.find((field) => field.name === name)?.value ?? "";
+}
 import type { StarSettingsMap } from "../src/seitou/settings.js";
 
 function settings(entries: Record<string, unknown>): StarSettingsMap {
@@ -54,8 +60,8 @@ test("resolveThreadLogChannel: 未設定なら空文字", () => {
   assert.equal(resolveThreadLogChannel(settings({}), ""), "");
 });
 
-test("buildThreadCreateLog: スレッド名・親・作成者・カテゴリーを含む", () => {
-  const text = buildThreadCreateLog({
+test("buildThreadCreateLogEmbed: スレッド名・親・作成者・カテゴリーを含む", () => {
+  const spec = buildThreadCreateLogEmbed({
     threadId: "t1",
     threadName: "相談スレッド",
     parentChannelId: "p1",
@@ -63,19 +69,20 @@ test("buildThreadCreateLog: スレッド名・親・作成者・カテゴリー�
     categoryId: "cat1",
     categoryName: "雑談",
   });
-  assert.match(text, /スレッド作成: <#t1>「相談スレッド」/);
-  assert.match(text, /親チャンネル: <#p1>/);
-  assert.match(text, /作成者: <@u1>/);
-  assert.match(text, /カテゴリー: <#cat1>（雑談）/);
+  assert.equal(spec.title, "スレッド作成");
+  assert.equal(fieldValue(spec, "スレッド"), "<#t1>「相談スレッド」");
+  assert.equal(fieldValue(spec, "親チャンネル"), "<#p1>");
+  assert.equal(fieldValue(spec, "作成者"), "<@u1>");
+  assert.equal(fieldValue(spec, "カテゴリー"), "<#cat1>（雑談）");
 });
 
-test("buildThreadCreateLog: カテゴリー不明時は不明と明記する", () => {
-  const text = buildThreadCreateLog({
+test("buildThreadCreateLogEmbed: カテゴリー不明時は不明と明記する", () => {
+  const spec = buildThreadCreateLogEmbed({
     threadId: "t1",
     threadName: "スレッド",
     parentChannelId: "p1",
     ownerId: "u1",
     categoryId: "",
   });
-  assert.match(text, /カテゴリー: 不明/);
+  assert.equal(fieldValue(spec, "カテゴリー"), "不明");
 });

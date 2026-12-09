@@ -9,8 +9,13 @@
 // 「2026-12-07: チャットログの補完」を参照）。
 // 容量（件数）と保持期間（TTL）で有界化し、本文は保存時点で
 // 切り詰めるため、メモリ使用量も上限を持つ。
+// 本文テキストが空で Embed だけの投稿（Webhook や Bot の
+// お知らせ等）は、Embed の中身も平文化して一緒に保持する。
+// これが無いと削除ログで「（本文なし）」となり、内容が
+// 永久に失われる（2026-12-09 の利用者指摘で追加）。
 
 import { truncateToCodePoints } from "./shared.js";
+import { LOG_COLORS, type LogEmbedSpec } from "./log.js";
 
 // ------------------------------------------
 // 型と定数
@@ -24,6 +29,9 @@ export interface CachedMessage {
   authorName: string;
   // 保存時点で切り詰め済みの本文（空文字は空投稿・添付のみ等）
   content: string;
+  // Embed の中身を平文化したもの（flattenEmbeds で生成し、
+  // 保存時点で切り詰め済み）。Embed が無い投稿では空文字。
+  embedsText: string;
   attachmentCount: number;
   cachedAt: number;
 }
@@ -76,7 +84,12 @@ export class MessageCache {
   }
 
   // メッセージを記録する。同キーは上書きし、最新として扱う。
-  put(message: Omit<CachedMessage, "content" | "cachedAt"> & { content: string }): void {
+  put(
+    message: Omit<CachedMessage, "content" | "embedsText" | "cachedAt"> & {
+      content: string;
+      embedsText?: string;
+    },
+  ): void {
     this.pruneExpired();
     const key = MessageCache.key(message.guildId, message.channelId, message.messageId);
     this.entries.delete(key);
@@ -87,6 +100,7 @@ export class MessageCache {
       authorId: message.authorId,
       authorName: message.authorName,
       content: truncateToCodePoints(message.content, this.maxContentLength),
+      embedsText: truncateToCodePoints(message.embedsText ?? "", this.maxContentLength),
       attachmentCount: message.attachmentCount,
       cachedAt: this.now(),
     });
@@ -111,12 +125,22 @@ export class MessageCache {
   }
 
   // 編集後の本文でキャッシュを更新する。元が無ければ何もしない。
-  updateContent(guildId: string, channelId: string, messageId: string, content: string): void {
+  // embedsText を渡した場合は Embed 側も一緒に差し替える。
+  updateContent(
+    guildId: string,
+    channelId: string,
+    messageId: string,
+    content: string,
+    embedsText?: string,
+  ): void {
     const entry = this.get(guildId, channelId, messageId);
     if (!entry) return;
     this.entries.set(MessageCache.key(guildId, channelId, messageId), {
       ...entry,
       content: truncateToCodePoints(content, this.maxContentLength),
+      ...(embedsText !== undefined
+        ? { embedsText: truncateToCodePoints(embedsText, this.maxContentLength) }
+        : {}),
       cachedAt: this.now(),
     });
   }
@@ -157,6 +181,39 @@ export class MessageCache {
 // ログ本文の整形
 // ------------------------------------------
 
+// Embed の構造化データ（discord.js の Embed と同形の部分）。
+// ログ保存用に必要な項目だけを構造的に受ける。
+export interface EmbedLike {
+  title?: string | null;
+  description?: string | null;
+  author?: { name?: string | null } | null;
+  fields?: readonly { name: string; value: string }[] | null;
+  footer?: { text?: string | null } | null;
+}
+
+// Embed 群の中身を、ログに残せる平文へ落とす。著者名・
+// タイトル・本文・各フィールド・フッターの順で1行ずつ並べ、
+// Embed 間はそのまま連結する（空の Embed は何も残さない）。
+export function flattenEmbeds(embeds: readonly EmbedLike[]): string {
+  const blocks: string[] = [];
+  for (const embed of embeds) {
+    const lines: string[] = [];
+    if (embed.author?.name) lines.push(embed.author.name);
+    if (embed.title) lines.push(embed.title);
+    if (embed.description) lines.push(embed.description);
+    for (const field of embed.fields ?? []) lines.push(`${field.name}: ${field.value}`);
+    if (embed.footer?.text) lines.push(embed.footer.text);
+    if (lines.length > 0) blocks.push(lines.join("\n"));
+  }
+  return blocks.join("\n");
+}
+
+// ログに載せる本文。テキスト本文と Embed の平文をこの順で
+// 連結する（どちらか空なら残りだけ）。両方空なら空文字。
+export function bodyTextOf(content: string, embedsText: string): string {
+  return [content, embedsText].filter((part) => part.trim() !== "").join("\n");
+}
+
 // 本文の抜粋を作る。空本文はその旨を示す。
 export function excerptContent(content: string): string {
   if (content.trim() === "") return "（本文なし）";
@@ -164,54 +221,78 @@ export function excerptContent(content: string): string {
   return excerpt.length < content.length ? `${excerpt}…` : excerpt;
 }
 
-// 削除ログの本文。キャッシュがあれば投稿者と本文を付け、
-// 無ければ従来どおりの発生記録に「キャッシュにない」旨を添える。
-export function buildMessageDeleteLog(
+// 削除ログの Embed。キャッシュがあれば投稿者と本文を付け、
+// 無ければ「キャッシュにない」旨を本文欄に添える。本文には
+// Embed の平文も含むため、Embed だけの投稿でも内容が残る。
+export function buildMessageDeleteLogEmbed(
   entry: CachedMessage | null,
   target: { channelId: string; messageId: string },
-): string {
-  const head = `メッセージ削除: <#${target.channelId}> / \`${target.messageId}\``;
-  if (!entry) return `${head}\n本文: （キャッシュにありません）`;
-  const lines = [head, `投稿者: <@${entry.authorId}> (${entry.authorName})`];
-  lines.push(`本文: ${excerptContent(entry.content)}`);
-  if (entry.attachmentCount > 0) lines.push(`添付: ${entry.attachmentCount}件`);
-  return lines.join("\n");
+): LogEmbedSpec {
+  const fields: LogEmbedSpec["fields"] = [
+    { name: "チャンネル", value: `<#${target.channelId}>`, inline: true },
+    { name: "メッセージID", value: `\`${target.messageId}\``, inline: true },
+  ];
+  if (entry) {
+    fields.push({ name: "投稿者", value: `<@${entry.authorId}> (${entry.authorName})` });
+    fields.push({ name: "本文", value: excerptContent(bodyTextOf(entry.content, entry.embedsText)) });
+    if (entry.attachmentCount > 0) fields.push({ name: "添付", value: `${entry.attachmentCount}件` });
+  } else {
+    fields.push({ name: "本文", value: "（キャッシュにありません）" });
+  }
+  return { title: "メッセージ削除", color: LOG_COLORS.red, fields };
 }
 
-// 編集ログの本文。変更前はキャッシュ、変更後はイベントから
-// 得られた本文（得られなければその旨）を使う。
-export function buildMessageEditLog(
+// 編集ログの Embed。変更前はキャッシュ、変更後はイベントから
+// 得られた本文＋Embed（得られなければその旨）を使う。
+export function buildMessageEditLogEmbed(
   before: CachedMessage | null,
-  afterContent: string | null,
+  after: { content: string; embedsText: string } | null,
   target: { channelId: string; messageId: string },
-): string {
-  const head = `メッセージ編集: <#${target.channelId}> / \`${target.messageId}\``;
-  const beforeText = before ? excerptContent(before.content) : "（キャッシュにありません）";
-  const afterText =
-    afterContent === null ? "（取得できませんでした）" : excerptContent(afterContent);
-  const lines = [head];
-  if (before) lines.push(`投稿者: <@${before.authorId}> (${before.authorName})`);
-  lines.push(`変更前: ${beforeText}`);
-  lines.push(`変更後: ${afterText}`);
-  return lines.join("\n");
+): LogEmbedSpec {
+  const fields: LogEmbedSpec["fields"] = [
+    { name: "チャンネル", value: `<#${target.channelId}>`, inline: true },
+    { name: "メッセージID", value: `\`${target.messageId}\``, inline: true },
+  ];
+  if (before) {
+    fields.push({ name: "投稿者", value: `<@${before.authorId}> (${before.authorName})` });
+  }
+  fields.push({
+    name: "変更前",
+    value: before
+      ? excerptContent(bodyTextOf(before.content, before.embedsText))
+      : "（キャッシュにありません）",
+  });
+  fields.push({
+    name: "変更後",
+    value:
+      after === null
+        ? "（取得できませんでした）"
+        : excerptContent(bodyTextOf(after.content, after.embedsText)),
+  });
+  return { title: "メッセージ編集", color: LOG_COLORS.orange, fields };
 }
 
-// 一括削除ログの本文。件数に加え、キャッシュにある分だけ
-// 先頭から最大 maxSamples 件を1行要約として添える。
-export function buildBulkDeleteLog(
+// 一括削除ログの Embed。件数に加え、キャッシュにある分だけ
+// 先頭から最大 maxSamples 件を1行要約として本文欄に添える。
+export function buildBulkDeleteLogEmbed(
   entries: CachedMessage[],
   target: { channelId: string; total: number },
   maxSamples = 5,
-): string {
-  const head = `${target.total}件のメッセージを一括削除: <#${target.channelId}>`;
-  if (entries.length === 0) return head;
-  const lines = [head];
-  for (const entry of entries.slice(0, maxSamples)) {
-    lines.push(
-      `- <@${entry.authorId}>: ${truncateToCodePoints(excerptContent(entry.content), 100)}`,
-    );
+): LogEmbedSpec {
+  const fields: LogEmbedSpec["fields"] = [
+    { name: "チャンネル", value: `<#${target.channelId}>`, inline: true },
+    { name: "件数", value: `${target.total}件`, inline: true },
+  ];
+  if (entries.length > 0) {
+    const lines: string[] = [];
+    for (const entry of entries.slice(0, maxSamples)) {
+      lines.push(
+        `- <@${entry.authorId}>: ${truncateToCodePoints(excerptContent(bodyTextOf(entry.content, entry.embedsText)), 100)}`,
+      );
+    }
+    if (entries.length > maxSamples)
+      lines.push(`ほか ${entries.length - maxSamples} 件（キャッシュ分）`);
+    fields.push({ name: "本文（キャッシュ分）", value: truncateToCodePoints(lines.join("\n"), 1000) });
   }
-  if (entries.length > maxSamples)
-    lines.push(`ほか ${entries.length - maxSamples} 件（キャッシュ分）`);
-  return lines.join("\n");
+  return { title: "メッセージ一括削除", color: LOG_COLORS.red, fields };
 }
