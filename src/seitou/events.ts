@@ -456,8 +456,8 @@ function putMessageToCache(deps: SeitouDeps, guildId: string, message: Message):
 
 // 起動時のキャッシュ補完。キャッシュはインメモリのため、
 // 再起動すると再起動前の投稿が「キャッシュにありません」に
-// なる。これを埋めるため、GuildCreate（起動時にも全ギルド分が
-// 届く）でテキスト系チャンネルの直近分を取り直す。保持方針
+// なる。これを埋めるため、ClientReady と GuildCreate で
+// テキスト系チャンネルの直近分を取り直す。保持方針
 // （有界・永続化なし）は変えず、取得はチャンネルごとに失敗を
 // 許容する。
 const BACKFILL_CHANNEL_TYPES: ReadonlySet<ChannelType> = new Set([
@@ -694,6 +694,15 @@ export function registerBackstageEvents(deps: SeitouDeps): void {
   // メッセージキャッシュの起動時補完も同様に分けて包む。
   client.on(Events.GuildCreate, (guild) => {
     guard("MESSAGE_CACHE_BACKFILL", () => backfillMessageCache(deps, guild));
+  });
+  // 起動時の補完は ClientReady からも行う。GuildCreate は
+  // 起動時に発火しない場合があるため（2026-12-09 に実測）、
+  // READY 後に参加中ギルドを走査して補完する。GuildCreate 側と
+  // 重なっても、キャッシュへの再記録は冪等で害はない。
+  client.on(Events.ClientReady, (readyClient) => {
+    for (const guild of readyClient.guilds.cache.values()) {
+      guard("MESSAGE_CACHE_BACKFILL", () => backfillMessageCache(deps, guild));
+    }
   });
   client.on(Events.GuildDelete, (guild) => {
     state.clearGuild(guild.id);

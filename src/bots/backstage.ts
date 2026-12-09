@@ -10,7 +10,7 @@
 // 星燈（表側）からこの Bot へ移植した。
 // 特権 intent（GUILD_MEMBERS / MESSAGE_CONTENT）はこの Bot が持つ。
 
-import { Client, Events, GatewayIntentBits, Routes } from "discord.js";
+import { Client, Events, GatewayIntentBits, Partials, Routes } from "discord.js";
 import type { Config } from "../config.js";
 import { openDatabase } from "../db/index.js";
 import { HealthMonitor } from "../health.js";
@@ -40,6 +40,11 @@ export async function startBackstageBot(config: Config): Promise<Client> {
       // 招待一覧の取得に必要（招待の参加検知は影縫の担当）。
       GatewayIntentBits.GuildInvites,
     ],
+    // Bot の内部キャッシュに無いメッセージの削除・編集でも
+    // イベントを受け取るために必要。これが無いと、再起動前の
+    // 投稿やキャッシュから押し出された投稿の削除は、ログ自体が
+    // 出ない（本文以前の問題になる）。
+    partials: [Partials.Message],
   });
   const deps: SeitouDeps = {
     store,
